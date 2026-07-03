@@ -15,17 +15,18 @@ export async function getOperationsDashboard() {
   const capabilities = roleCapabilities(organization.role);
   if (!capabilities.manageSettings) redirect("/dashboard");
 
-  const adminSupabase = createAdminClient();
-
+  // Use user's supabase client for reads — job_queue and event_logs have
+  // authenticated SELECT RLS policies (is_org_member). Avoids admin client
+  // throwing when the service role key is absent in preview environments.
   const [stats, dlJobs, recentErrors, health] = await Promise.all([
-    getJobQueueStats(adminSupabase, organization.id),
-    listDeadLetterJobs(adminSupabase, organization.id, 20),
-    listEventLogs(adminSupabase, {
+    getJobQueueStats(supabase, organization.id),
+    listDeadLetterJobs(supabase, organization.id, 20),
+    listEventLogs(supabase, {
       organizationId: organization.id,
       severity:       "error" as EventSeverity,
       limit:          20,
     }),
-    getExtendedHealthStatus(adminSupabase),
+    getExtendedHealthStatus(supabase),
   ]);
 
   return { stats, dlJobs, recentErrors, health, organizationId: organization.id, role: organization.role };
@@ -40,8 +41,7 @@ export async function getSystemEventLogs(opts?: {
   const capabilities = roleCapabilities(organization.role);
   if (!capabilities.manageSettings) redirect("/dashboard");
 
-  const adminSupabase = createAdminClient();
-  const logs = await listEventLogs(adminSupabase, {
+  const logs = await listEventLogs(supabase, {
     organizationId: organization.id,
     severity:       opts?.severity,
     source:         opts?.source,
