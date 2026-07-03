@@ -63,8 +63,8 @@ export type ConsentStatus = {
 // ─── Read ─────────────────────────────────────────────────────────────────────
 
 export async function getActiveDocuments(): Promise<LegalDocument[]> {
-  const admin = createAdminClient();
-  const { data } = await admin
+  const { supabase } = await requireUser();
+  const { data } = await supabase
     .from("legal_documents")
     .select("id, doc_type, version, title, effective_at")
     .eq("active", true)
@@ -73,9 +73,8 @@ export async function getActiveDocuments(): Promise<LegalDocument[]> {
 }
 
 export async function getMyAcceptances(): Promise<LegalAcceptance[]> {
-  const { user } = await requireUser();
-  const admin = createAdminClient();
-  const { data } = await admin
+  const { supabase, user } = await requireUser();
+  const { data } = await supabase
     .from("legal_acceptances")
     .select("id, doc_type, version, accepted_at, document_id")
     .eq("user_id", user.id)
@@ -84,10 +83,9 @@ export async function getMyAcceptances(): Promise<LegalAcceptance[]> {
 }
 
 export async function getConsentStatus(): Promise<ConsentStatus> {
-  const { user } = await requireUser();
-  const admin = createAdminClient();
+  const { supabase, user } = await requireUser();
 
-  const { data: acceptances } = await admin
+  const { data: acceptances } = await supabase
     .from("legal_acceptances")
     .select("doc_type, document_id, legal_documents(active)")
     .eq("user_id", user.id);
@@ -109,9 +107,8 @@ export async function getConsentStatus(): Promise<ConsentStatus> {
 }
 
 export async function getMyPrivacyRequests(): Promise<PrivacyRequest[]> {
-  const { user } = await requireUser();
-  const admin = createAdminClient();
-  const { data } = await admin
+  const { supabase, user } = await requireUser();
+  const { data } = await supabase
     .from("privacy_requests")
     .select("id, organization_id, request_type, status, target_type, target_id, reason, export_url, export_expires_at, completed_at, notes, created_at")
     .eq("requested_by", user.id)
