@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
 import { logEvent } from "@/lib/observability/event-log";
 
@@ -14,10 +13,12 @@ export type UpdateProfileInput = {
 };
 
 export async function updateProfile(input: UpdateProfileInput): Promise<void> {
-  const { user } = await requireUser();
-  const admin = createAdminClient();
+  const { supabase, user } = await requireUser();
 
-  const { error } = await admin
+  // Use user's supabase client — RLS policy "Users can update their profile"
+  // allows UPDATE where id = auth.uid(). Avoids createAdminClient() throwing
+  // when SUPABASE_SERVICE_ROLE_KEY is absent in preview environments.
+  const { error } = await supabase
     .from("profiles")
     .update({
       full_name:          input.full_name?.trim() || undefined,
@@ -31,15 +32,23 @@ export async function updateProfile(input: UpdateProfileInput): Promise<void> {
 
   if (error) throw new Error(error.message);
 
-  await logEvent(admin, {
-    source: "system",
-    entityType: "user",
-    entityId: user.id,
-    eventType: "user_profile_updated",
-    severity: "info",
-    message: "Perfil de usuario actualizado",
-    metadata: {},
-  });
+  // logEvent requires service_role (event_logs INSERT is only granted to service_role).
+  // Skip silently if the service role key is not configured (e.g. preview envs).
+  try {
+    const { createAdminClient: makeAdmin } = await import("@/lib/supabase/admin");
+    const admin = makeAdmin();
+    await logEvent(admin, {
+      source: "system",
+      entityType: "user",
+      entityId: user.id,
+      eventType: "user_profile_updated",
+      severity: "info",
+      message: "Perfil de usuario actualizado",
+      metadata: {},
+    });
+  } catch {
+    // Audit log skipped — service_role key not available.
+  }
 
   revalidatePath("/settings/profile");
 }

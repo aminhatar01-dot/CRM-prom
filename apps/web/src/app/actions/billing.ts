@@ -190,12 +190,14 @@ export async function getPlansAndCredits() {
   const { supabase, user } = await requireUser();
   const org = await getActiveOrganization(supabase, user);
 
-  const adminSupabase = createAdminClient();
+  // Use user's supabase client for reads — all four tables have RLS policies
+  // that permit authenticated org-member access. Avoids createAdminClient()
+  // throwing when the service role key is absent in preview environments.
   const [plans, packages, upgradeRequests, checkoutSessions] = await Promise.all([
-    listPublicPlans(adminSupabase),
-    listCreditPackages(adminSupabase),
-    listOrgUpgradeRequests(adminSupabase, org.id),
-    listOrgCheckoutSessions(adminSupabase, org.id),
+    listPublicPlans(supabase),
+    listCreditPackages(supabase),
+    listOrgUpgradeRequests(supabase, org.id),
+    listOrgCheckoutSessions(supabase, org.id),
   ]);
 
   const { data: wallet } = await supabase
