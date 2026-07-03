@@ -17,6 +17,9 @@
     "./hub-executor": "./src/hub-executor.ts",
     "./google/oauth": "./src/google/oauth.ts",
     "./google/api": "./src/google/api.ts",
-    "./google/providers": "./src/google/providers.ts"
+    "./google/providers": "./src/google/providers.ts",
+    "./meta/oauth": "./src/meta/oauth.ts",
+    "./meta/api": "./src/meta/api.ts",
+    "./meta/providers": "./src/meta/providers.ts"
   }
 }

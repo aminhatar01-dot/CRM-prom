@@ -14,6 +14,11 @@ import {
   RealGoogleSheetsProvider,
   RealGoogleDriveProvider,
 } from "./google/providers";
+import {
+  RealFacebookProvider,
+  RealInstagramProvider,
+  RealMessengerProvider,
+} from "./meta/providers";
 
 // ─── Base stub class ──────────────────────────────────────────────────────────
 
@@ -53,126 +58,7 @@ abstract class BaseHubProvider implements HubProvider {
   }
 }
 
-// ─── Meta providers ───────────────────────────────────────────────────────────
-
-class InstagramProvider extends BaseHubProvider {
-  readonly key = "instagram";
-  readonly name = "Instagram Business";
-  readonly category = "social" as const;
-  readonly authType = "oauth2" as const;
-  readonly description = "Mensajes directos e interaccion con publicaciones.";
-  readonly iconEmoji = "📸";
-
-  getToolDefinitions(): HubToolDefinition[] {
-    return [
-      {
-        key: "send_dm",
-        name: "Enviar mensaje directo",
-        description: "Envia un mensaje directo a un usuario de Instagram.",
-        inputSchema: {
-          recipient_id: { type: "string", description: "ID del destinatario de Instagram", required: true },
-          message: { type: "string", description: "Texto del mensaje", required: true }
-        }
-      },
-      {
-        key: "get_dms",
-        name: "Obtener mensajes directos",
-        description: "Lista los mensajes directos recientes.",
-        inputSchema: {
-          limit: { type: "number", description: "Maximo de mensajes" }
-        }
-      },
-      {
-        key: "reply_comment",
-        name: "Responder comentario",
-        description: "Responde a un comentario en una publicacion.",
-        inputSchema: {
-          comment_id: { type: "string", description: "ID del comentario", required: true },
-          message: { type: "string", description: "Respuesta al comentario", required: true }
-        }
-      },
-      {
-        key: "get_media",
-        name: "Obtener publicaciones",
-        description: "Lista las publicaciones recientes de la cuenta.",
-        inputSchema: {
-          limit: { type: "number", description: "Maximo de publicaciones" }
-        }
-      }
-    ];
-  }
-}
-
-class FacebookProvider extends BaseHubProvider {
-  readonly key = "facebook";
-  readonly name = "Facebook Pages";
-  readonly category = "social" as const;
-  readonly authType = "oauth2" as const;
-  readonly description = "Publicaciones, comentarios y mensajes de Paginas.";
-  readonly iconEmoji = "📘";
-
-  getToolDefinitions(): HubToolDefinition[] {
-    return [
-      {
-        key: "send_page_message",
-        name: "Enviar mensaje de pagina",
-        description: "Envia un mensaje desde la Pagina de Facebook.",
-        inputSchema: {
-          recipient_id: { type: "string", description: "ID del destinatario", required: true },
-          message: { type: "string", description: "Texto del mensaje", required: true }
-        }
-      },
-      {
-        key: "get_page_posts",
-        name: "Obtener publicaciones",
-        description: "Lista las publicaciones recientes de la Pagina.",
-        inputSchema: {
-          limit: { type: "number", description: "Maximo de publicaciones" }
-        }
-      },
-      {
-        key: "reply_comment",
-        name: "Responder comentario",
-        description: "Responde a un comentario en una publicacion.",
-        inputSchema: {
-          comment_id: { type: "string", description: "ID del comentario", required: true },
-          message: { type: "string", description: "Respuesta", required: true }
-        }
-      }
-    ];
-  }
-}
-
-class MessengerProvider extends BaseHubProvider {
-  readonly key = "messenger";
-  readonly name = "Facebook Messenger";
-  readonly category = "messaging" as const;
-  readonly authType = "oauth2" as const;
-  readonly description = "Mensajeria via Messenger de Facebook.";
-  readonly iconEmoji = "💬";
-
-  getToolDefinitions(): HubToolDefinition[] {
-    return [
-      {
-        key: "send_message",
-        name: "Enviar mensaje",
-        description: "Envia un mensaje por Messenger.",
-        inputSchema: {
-          recipient_id: { type: "string", description: "ID del destinatario", required: true },
-          message: { type: "string", description: "Texto del mensaje", required: true }
-        }
-      },
-      {
-        key: "get_conversations",
-        name: "Obtener conversaciones",
-        description: "Lista las conversaciones recientes en Messenger.",
-        inputSchema: {
-          limit: { type: "number", description: "Maximo de conversaciones" }
-        }
-      }
-    ];
-  }
-}
+// Meta providers are implemented in ./meta/providers.ts (real Graph API calls)
 
 class MetaAdsProvider extends BaseHubProvider {
   readonly key = "meta_ads";
@@ -458,9 +344,9 @@ const ALL_PROVIDERS: HubProvider[] = [
   new RealGmailProvider(),
   new RealGoogleSheetsProvider(),
   new RealGoogleDriveProvider(),
-  new InstagramProvider(),
-  new FacebookProvider(),
-  new MessengerProvider(),
+  new RealInstagramProvider(),
+  new RealFacebookProvider(),
+  new RealMessengerProvider(),
   new MetaAdsProvider(),
   new TikTokProvider(),
   new MercadoLibreProvider(),
