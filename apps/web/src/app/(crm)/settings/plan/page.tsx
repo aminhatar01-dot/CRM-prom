@@ -67,7 +67,7 @@ export default async function SettingsPlanPage({
 
       {isTestMode && (
         <div className="bg-orange-50 border border-orange-300 text-orange-800 rounded-lg px-4 py-3 text-sm font-medium">
-          ⚠️ Modo prueba de facturación activo: los pagos se procesan por ARS 1.
+          ⚠️ Modo prueba de facturación activo: los planes y créditos se muestran y cobran por ARS 1. No usar para venta real.
         </div>
       )}
 
@@ -158,24 +158,39 @@ export default async function SettingsPlanPage({
                 className={`border rounded-lg p-5 space-y-4 ${isCurrent ? "border-primary bg-primary/5" : "bg-card"}`}
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="text-lg font-bold">{plan.name}</div>
-                    {isCurrent && (
-                      <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-medium">
-                        Actual
-                      </span>
-                    )}
+                    <div className="flex gap-1">
+                      {isTestMode && plan.price_usd_monthly > 0 && (
+                        <span className="text-xs bg-orange-100 text-orange-700 border border-orange-300 px-1.5 py-0.5 rounded font-mono font-semibold">
+                          [TEST]
+                        </span>
+                      )}
+                      {isCurrent && (
+                        <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-medium">
+                          Actual
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-2">
                     {plan.price_usd_monthly === 0 ? (
                       <span className="text-2xl font-bold">Gratis</span>
+                    ) : isTestMode ? (
+                      <div>
+                        <span className="text-2xl font-bold text-orange-600">ARS 1</span>
+                        <span className="text-sm text-muted-foreground">/mes</span>
+                        <div className="text-xs text-muted-foreground line-through mt-0.5">
+                          USD {plan.price_usd_monthly.toFixed(0)}/mes
+                        </div>
+                      </div>
                     ) : (
                       <div>
                         <span className="text-2xl font-bold">USD {plan.price_usd_monthly.toFixed(0)}</span>
                         <span className="text-sm text-muted-foreground">/mes</span>
                       </div>
                     )}
-                    {plan.price_usd_annual > 0 && (
+                    {!isTestMode && plan.price_usd_annual > 0 && (
                       <div className="text-xs text-muted-foreground">
                         o USD {plan.price_usd_annual.toFixed(0)}/ano (ahorra {Math.round((1 - plan.price_usd_annual / (plan.price_usd_monthly * 12)) * 100)}%)
                       </div>

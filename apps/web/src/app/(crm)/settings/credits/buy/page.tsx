@@ -49,7 +49,7 @@ export default async function BuyCreditPage({
 
       {isTestMode && (
         <div className="bg-orange-50 border border-orange-300 text-orange-800 rounded-lg px-4 py-3 text-sm font-medium">
-          ⚠️ Modo prueba de facturación activo: los pagos se procesan por ARS 1.
+          ⚠️ Modo prueba de facturación activo: los planes y créditos se muestran y cobran por ARS 1. No usar para venta real.
         </div>
       )}
 
@@ -110,18 +110,36 @@ export default async function BuyCreditPage({
           {(packages as CreditPackage[]).map((pkg) => (
             <div key={pkg.id} className="bg-card border rounded-lg p-5 space-y-4">
               <div>
-                <div className="text-lg font-bold">{pkg.name}</div>
+                <div className="flex items-center gap-2">
+                  <div className="text-lg font-bold">{pkg.name}</div>
+                  {isTestMode && (
+                    <span className="text-xs bg-orange-100 text-orange-700 border border-orange-300 px-1.5 py-0.5 rounded font-mono font-semibold">
+                      [TEST]
+                    </span>
+                  )}
+                </div>
                 <div className="text-3xl font-bold font-mono text-primary mt-1">
                   {pkg.credits.toLocaleString()}
                 </div>
                 <div className="text-xs text-muted-foreground">creditos</div>
               </div>
-              <div className="text-2xl font-semibold">
-                {pkg.currency} {(pkg.price_cents / 100).toFixed(2)}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {((pkg.price_cents / pkg.credits) * 100).toFixed(2)} centavos por credito
-              </div>
+              {isTestMode ? (
+                <div>
+                  <div className="text-2xl font-semibold text-orange-600">ARS 1</div>
+                  <div className="text-xs text-muted-foreground line-through">
+                    {pkg.currency} {(pkg.price_cents / 100).toFixed(2)}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-2xl font-semibold">
+                  {pkg.currency} {(pkg.price_cents / 100).toFixed(2)}
+                </div>
+              )}
+              {!isTestMode && (
+                <div className="text-xs text-muted-foreground">
+                  {((pkg.price_cents / pkg.credits) * 100).toFixed(2)} centavos por credito
+                </div>
+              )}
               <form action={handlePurchase}>
                 <input type="hidden" name="package_id" value={pkg.id} />
                 <button

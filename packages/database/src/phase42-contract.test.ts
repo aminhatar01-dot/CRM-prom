@@ -202,4 +202,81 @@ describe("FASE 42 — Mercado Pago Production contracts", () => {
       expect(checkoutSrc).toContain("p_amount_cents:    params.amountCents");
     });
   });
+
+  // ─── FASE 42.2 — UI shows ARS 1 visually ─────────────────────────────────────
+
+  describe("UI price display in test mode (FASE 42.2)", () => {
+    it("/pricing imports isBillingTestMode", () => {
+      const src = readSrc("apps/web/src/app/pricing/page.tsx");
+      expect(src).toContain("isBillingTestMode");
+    });
+
+    it("/pricing shows ARS 1 when test mode active", () => {
+      const src = readSrc("apps/web/src/app/pricing/page.tsx");
+      expect(src).toContain("ARS 1");
+      expect(src).toContain("isTestMode");
+    });
+
+    it("/pricing shows [TEST] badge on paid plans in test mode", () => {
+      const src = readSrc("apps/web/src/app/pricing/page.tsx");
+      expect(src).toContain("[TEST]");
+    });
+
+    it("/pricing still renders real USD prices when test mode is off", () => {
+      const src = readSrc("apps/web/src/app/pricing/page.tsx");
+      // Real prices path still exists as fallback
+      expect(src).toContain("USD {plan.price}");
+    });
+
+    it("/settings/plan shows ARS 1 in plan cards when test mode active", () => {
+      const src = readSrc("apps/web/src/app/(crm)/settings/plan/page.tsx");
+      expect(src).toContain("ARS 1");
+      expect(src).toContain("[TEST]");
+    });
+
+    it("/settings/plan shows real USD price when test mode off", () => {
+      const src = readSrc("apps/web/src/app/(crm)/settings/plan/page.tsx");
+      expect(src).toContain("USD {plan.price_usd_monthly");
+    });
+
+    it("/settings/credits/buy shows ARS 1 in package cards when test mode active", () => {
+      const src = readSrc("apps/web/src/app/(crm)/settings/credits/buy/page.tsx");
+      expect(src).toContain("ARS 1");
+      expect(src).toContain("[TEST]");
+    });
+
+    it("/settings/credits/buy shows real price when test mode off", () => {
+      const src = readSrc("apps/web/src/app/(crm)/settings/credits/buy/page.tsx");
+      expect(src).toContain("{pkg.currency} {(pkg.price_cents / 100).toFixed(2)}");
+    });
+
+    it("all three billing pages show full test mode banner text", () => {
+      const pages = [
+        "apps/web/src/app/(crm)/settings/plan/page.tsx",
+        "apps/web/src/app/(crm)/settings/credits/buy/page.tsx",
+        "apps/web/src/app/pricing/page.tsx",
+      ];
+      for (const p of pages) {
+        const src = readSrc(p);
+        expect(src).toContain("Modo prueba de facturación activo");
+        expect(src).toContain("No usar para venta real");
+      }
+    });
+
+    it("DB prices are never overwritten — no UPDATE to plans or credit_packages", () => {
+      const actionsSrc = readSrc("apps/web/src/app/actions/billing.ts");
+      const checkoutSrc = readSrc("apps/web/src/lib/billing/checkout.ts");
+      // Neither file does .update(...) on plans or credit_packages
+      expect(actionsSrc + checkoutSrc).not.toContain('.from("plans").update');
+      expect(actionsSrc + checkoutSrc).not.toContain('.from("credit_packages").update');
+      expect(actionsSrc + checkoutSrc).not.toContain("price_usd_monthly =");
+      expect(actionsSrc + checkoutSrc).not.toContain("price_cents =");
+    });
+
+    it("docs warn to disable before production sale", () => {
+      const doc = readSrc("docs/PHASE_42_MERCADO_PAGO_PRODUCTION.md");
+      expect(doc).toContain("BILLING_TEST_PRICES");
+      expect(doc).toContain("Prueba completa de cuenta nueva");
+    });
+  });
 });

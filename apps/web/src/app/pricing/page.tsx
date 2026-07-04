@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check, Minus, ArrowRight } from "lucide-react";
 import { PublicNav } from "@/components/public-nav";
 import { PublicFooter } from "@/components/public-footer";
+import { isBillingTestMode } from "@/lib/billing/providers";
 
 export const metadata: Metadata = {
   title: "Precios — CRM PRO AI",
@@ -181,6 +182,7 @@ const FAQ = [
 ];
 
 export default function PricingPage() {
+  const isTestMode = isBillingTestMode();
   return (
     <div className="min-h-screen bg-white text-gray-900">
       <PublicNav />
@@ -192,7 +194,13 @@ export default function PricingPage() {
           <p className="mt-4 text-lg text-gray-600">
             Elige el plan que se ajusta a tu equipo. Sin costos ocultos, sin sorpresas.
           </p>
-          <p className="mt-2 text-sm text-gray-500">Precios en USD. Facturación mensual o anual (con descuento).</p>
+          {isTestMode ? (
+            <p className="mt-2 text-sm font-semibold text-orange-700 bg-orange-50 border border-orange-300 rounded-lg px-4 py-2 inline-block">
+              ⚠️ Modo prueba de facturación activo: los planes y créditos se muestran y cobran por ARS 1. No usar para venta real.
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-gray-500">Precios en USD. Facturación mensual o anual (con descuento).</p>
+          )}
         </div>
       </section>
 
@@ -218,12 +226,27 @@ export default function PricingPage() {
                 )}
 
                 <div>
-                  <h3 className="text-base font-semibold text-gray-900">{plan.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-semibold text-gray-900">{plan.name}</h3>
+                    {isTestMode && plan.price !== null && plan.price > 0 && (
+                      <span className="text-xs bg-orange-100 text-orange-700 border border-orange-300 px-1.5 py-0.5 rounded font-mono font-semibold">
+                        [TEST]
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-2">
                     {plan.price === null ? (
                       <p className="text-2xl font-bold text-gray-900">A medida</p>
                     ) : plan.price === 0 ? (
                       <p className="text-2xl font-bold text-gray-900">Gratis</p>
+                    ) : isTestMode ? (
+                      <>
+                        <p className="text-2xl font-bold text-orange-600">
+                          ARS 1
+                          <span className="text-sm font-normal text-gray-500">/mes</span>
+                        </p>
+                        <p className="text-xs text-gray-400 line-through mt-0.5">USD {plan.price}/mes</p>
+                      </>
                     ) : (
                       <>
                         <p className="text-2xl font-bold text-gray-900">

@@ -141,3 +141,65 @@ BILLING_TEST_PRICES=true
 - No afecta el provider `manual` ni Stripe.
 - No registra en logs que fue pago de prueba (los créditos otorgados son reales — asegurate de usar una org de test o desactivar luego).
 - No es un sandbox de MP — si pagas ARS 1 con tarjeta real, el cargo es real.
+
+---
+
+## Prueba completa de cuenta nueva con planes ARS 1
+
+### Qué se ve en modo prueba
+
+Con `BILLING_TEST_PRICES=true` activado, **todas las páginas de precios** muestran:
+
+| Página | Qué cambia |
+|---|---|
+| `/pricing` | Banner naranja, precios muestran "ARS 1" con tachado del precio real, badge `[TEST]` en cada plan |
+| `/settings/plan` | Banner naranja, planes muestran "ARS 1 /mes" con tachado USD real, badge `[TEST]` |
+| `/settings/credits/buy` | Banner naranja, paquetes muestran "ARS 1" con tachado del precio real, badge `[TEST]` |
+| `/admin/billing` | Banner oscuro advirtiendo al admin |
+| Checkout MP | Item `[TEST] <nombre>` por ARS 1 |
+
+### Flujo de prueba con cuenta nueva
+
+1. **Activar `BILLING_TEST_PRICES=true`** en Vercel Preview y hacer redeploy.
+
+2. **Crear cuenta nueva**:
+   - Ir a `https://<tu-preview>.vercel.app/login`
+   - Registrar nuevo usuario con email de prueba
+   - Crear organización
+
+3. **Ver planes**:
+   - Ir a `/settings/plan` → todos los planes de pago muestran "ARS 1 /mes" con badge `[TEST]`
+   - El banner naranja explica que es modo prueba
+
+4. **Probar upgrade de plan**:
+   - Click en "Mejorar a Pro" (o cualquier plan)
+   - Redirige a Mercado Pago con item `[TEST] Plan Pro` por ARS 1
+   - Completar pago con tarjeta de prueba (ver abajo)
+   - Al regresar: banner verde "Pago aprobado"
+   - Plan actualizado en la org
+
+5. **Probar compra de créditos**:
+   - Ir a `/settings/credits/buy` → paquetes muestran "ARS 1" con badge `[TEST]`
+   - Click "Comprar ahora" → Mercado Pago con `[TEST] <nombre paquete>` por ARS 1
+   - Completar pago
+   - Créditos acreditados en la cuenta
+
+6. **Verificar historial**:
+   - `/settings/billing` → factura registrada con el monto real de BD (no ARS 1)
+   - Esto es correcto: el ledger refleja el precio comercial real del plan/paquete
+
+### Tarjetas de prueba Mercado Pago
+
+| Resultado | Número | Vto | CVV |
+|---|---|---|---|
+| Aprobada (Mastercard) | `5031 7557 3453 0604` | cualquier fecha futura | `123` |
+| Aprobada (Visa) | `4509 9535 6623 3704` | cualquier fecha futura | `123` |
+| Rechazada | `4170 0688 1010 8020` | cualquier fecha futura | `123` |
+
+Nombre del titular: cualquier nombre. DNI: cualquier número de 8 dígitos.
+
+### Volver a precios reales
+
+1. En Vercel → Environment Variables → eliminar `BILLING_TEST_PRICES` (o cambiar a cualquier valor distinto de `"true"`).
+2. Hacer redeploy.
+3. Los banners naranjas desaparecen, los precios reales vuelven a mostrarse, el checkout enviará el precio real a MP.
