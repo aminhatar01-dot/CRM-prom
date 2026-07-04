@@ -19,7 +19,13 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 export default async function AdminSupportPage() {
-  const tickets = await adminGetAllTickets();
+  let tickets: Awaited<ReturnType<typeof adminGetAllTickets>> = [];
+  let loadError: string | null = null;
+  try {
+    tickets = await adminGetAllTickets();
+  } catch {
+    loadError = "No se pudieron cargar los tickets. Verifica que la migración de FASE 38 esté aplicada (npx supabase db push).";
+  }
 
   const open       = tickets.filter((t) => t.status === "open");
   const inProgress = tickets.filter((t) => t.status === "in_progress" || t.status === "waiting_user");
@@ -36,7 +42,13 @@ export default async function AdminSupportPage() {
         </div>
       </div>
 
-      {tickets.length === 0 ? (
+      {loadError && (
+        <div className="bg-yellow-900/30 border border-yellow-700 rounded-lg p-4 text-sm text-yellow-300">
+          {loadError}
+        </div>
+      )}
+
+      {tickets.length === 0 && !loadError ? (
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-8 text-center text-gray-500 text-sm">
           No hay tickets de soporte todavía.
         </div>

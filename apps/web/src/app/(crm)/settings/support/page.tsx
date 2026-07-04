@@ -46,7 +46,13 @@ export default async function SupportPage({
   const saved    = sp.success === "1";
   const view     = sp.view ?? "list";
 
-  const tickets = await getMyTickets();
+  let tickets: Awaited<ReturnType<typeof getMyTickets>> = [];
+  let ticketsError: string | null = null;
+  try {
+    tickets = await getMyTickets();
+  } catch {
+    ticketsError = "No se pudieron cargar los tickets. La tabla de soporte puede estar pendiente de migración.";
+  }
 
   async function handleCreate(formData: FormData) {
     "use server";
@@ -79,6 +85,11 @@ export default async function SupportPage({
       {errorMsg && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {errorMsg}
+        </p>
+      )}
+      {ticketsError && (
+        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {ticketsError}
         </p>
       )}
 

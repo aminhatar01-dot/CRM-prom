@@ -18,15 +18,15 @@ export function DesktopNavigation({
   const nav = navigationForRole(role);
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r bg-card lg:block">
-        <Link href="/dashboard" className="flex h-16 items-center gap-2 border-b px-5">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card lg:flex">
+        <Link href="/dashboard" className="flex h-16 shrink-0 items-center gap-2 border-b px-5">
           <Bot className="size-5 text-primary" />
           <div className="min-w-0">
             <p className="text-sm font-semibold">CRM PRO AI</p>
             <p className="truncate text-xs text-muted-foreground">{organizationName}</p>
           </div>
         </Link>
-        <nav className="space-y-1 px-3 py-4">
+        <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4">
           {nav.map((item) => (
             <Button
               key={item.href}
@@ -60,7 +60,7 @@ export function MobileNavigation({ role }: { role: string }) {
         >
           <Menu className="size-5" />
         </summary>
-        <nav className="absolute left-0 top-12 z-50 grid w-72 gap-1 border bg-card p-2 shadow-lg">
+        <nav className="absolute left-0 top-12 z-50 grid w-72 gap-1 border bg-card p-2 shadow-lg max-h-[calc(100dvh-4rem)] overflow-y-auto">
           {nav.map((item) => (
             <Link
               key={item.href}
