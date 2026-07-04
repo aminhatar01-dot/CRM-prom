@@ -141,11 +141,12 @@ export async function getMyBillingStatus() {
   const { supabase, user } = await requireUser();
   const org = await getActiveOrganization(supabase, user);
 
-  const adminSupabase = createAdminClient();
+  // Use user's supabase client for reads — billing tables have RLS SELECT policies
+  // (is_org_member), so admin client is not needed here.
   const [subscription, invoices, payments] = await Promise.all([
-    getOrgBillingSubscription(adminSupabase, org.id),
-    listOrgInvoices(adminSupabase, org.id, 10),
-    listOrgPayments(adminSupabase, org.id, 5),
+    getOrgBillingSubscription(supabase, org.id),
+    listOrgInvoices(supabase, org.id, 10),
+    listOrgPayments(supabase, org.id, 5),
   ]);
 
   const { data: wallet } = await supabase

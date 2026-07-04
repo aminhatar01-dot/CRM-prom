@@ -77,3 +77,31 @@ describe("Support page error resilience (FASE 41.1)", () => {
     expect(getMyTicketsSection).not.toContain("createAdminClient");
   });
 });
+
+// ─── Billing page resilience regression (FASE 41.2) ──────────────────────────
+
+describe("Billing page error resilience (FASE 41.2)", () => {
+  it("/settings/billing page wraps getMyBillingStatus in try/catch", () => {
+    const page = readSrc("app/(crm)/settings/billing/page.tsx");
+    expect(page).toContain("try {");
+    expect(page).toContain("catch");
+    expect(page).toContain("billingError");
+  });
+
+  it("/settings/billing shows error banner when billing unavailable", () => {
+    const page = readSrc("app/(crm)/settings/billing/page.tsx");
+    expect(page).toContain("billingError &&");
+  });
+
+  it("getMyBillingStatus does NOT use createAdminClient for subscription/invoice/payment reads", () => {
+    const actions = readSrc("app/actions/billing.ts");
+    const getMyBillingSection = actions.slice(
+      actions.indexOf("export async function getMyBillingStatus"),
+      actions.indexOf("export async function getPlansAndCredits"),
+    );
+    // After fix: reads use supabase (user client), not adminSupabase
+    expect(getMyBillingSection).not.toMatch(/getOrgBillingSubscription\(adminSupabase/);
+    expect(getMyBillingSection).not.toMatch(/listOrgInvoices\(adminSupabase/);
+    expect(getMyBillingSection).not.toMatch(/listOrgPayments\(adminSupabase/);
+  });
+});

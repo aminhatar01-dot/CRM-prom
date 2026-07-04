@@ -19,7 +19,17 @@ const SUB_STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function SettingsBillingPage() {
-  const { subscription, invoices, payments, wallet, orgSubscription } = await getMyBillingStatus();
+  let billingData: Awaited<ReturnType<typeof getMyBillingStatus>> | null = null;
+  let billingError: string | null = null;
+  try {
+    billingData = await getMyBillingStatus();
+  } catch {
+    billingError = "No se pudo cargar la información de facturación. Intenta nuevamente.";
+  }
+
+  const { subscription, invoices, payments, wallet, orgSubscription } = billingData ?? {
+    subscription: null, invoices: [], payments: [], wallet: null, orgSubscription: null,
+  };
   const hasStripe = isStripeConfigured();
   const hasMercadoPago = isMercadoPagoConfigured();
 
@@ -28,6 +38,12 @@ export default async function SettingsBillingPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-2xl font-bold">Suscripción y facturación</h1>
+
+      {billingError && (
+        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {billingError}
+        </p>
+      )}
 
       {/* Current plan */}
       <div className="bg-card border rounded-lg p-5 space-y-4">
