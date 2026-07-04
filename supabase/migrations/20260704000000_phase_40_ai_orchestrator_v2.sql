@@ -184,15 +184,25 @@ CREATE INDEX IF NOT EXISTS idx_orchestration_runs_conversation
 CREATE INDEX IF NOT EXISTS idx_orchestration_runs_created
   ON public.orchestration_runs (organization_id, created_at DESC);
 
+-- ─── updated_at helper (self-contained, no external dependency) ─────────────
+
+CREATE OR REPLACE FUNCTION public.set_orchestration_updated_at()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
 -- ─── updated_at triggers ────────────────────────────────────────────────────
 
 CREATE OR REPLACE TRIGGER set_orchestration_configs_updated_at
   BEFORE UPDATE ON public.orchestration_configs
-  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+  FOR EACH ROW EXECUTE FUNCTION public.set_orchestration_updated_at();
 
 CREATE OR REPLACE TRIGGER set_orchestration_memory_updated_at
   BEFORE UPDATE ON public.orchestration_memory
-  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+  FOR EACH ROW EXECUTE FUNCTION public.set_orchestration_updated_at();
 
 -- ─── get_or_create_orchestration_config ─────────────────────────────────────
 -- Returns the org's config, creating a default row if it doesn't exist yet.
