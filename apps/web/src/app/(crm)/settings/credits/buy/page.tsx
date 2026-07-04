@@ -8,9 +8,10 @@ export default async function BuyCreditPage({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const sp      = await searchParams;
-  const success = sp.success === "1";
-  const error   = sp.error ? decodeURIComponent(sp.error) : null;
+  const sp           = await searchParams;
+  const success      = sp.success === "1";
+  const error        = sp.error ? decodeURIComponent(sp.error) : null;
+  const paymentStatus = sp.payment_status ?? null;
 
   const { packages, wallet, checkoutSessions } = await getPlansAndCredits();
   const hasProvider = isStripeConfigured() || isMercadoPagoConfigured();
@@ -54,6 +55,22 @@ export default async function BuyCreditPage({
       )}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">{error}</div>
+      )}
+
+      {paymentStatus === "approved" && (
+        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          ¡Pago aprobado! Los créditos serán acreditados en segundos. Actualizá la página en un momento.
+        </p>
+      )}
+      {paymentStatus === "pending" && (
+        <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Pago pendiente de confirmación. Te notificaremos cuando Mercado Pago procese la transacción.
+        </p>
+      )}
+      {paymentStatus === "rejected" && (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          El pago fue rechazado o cancelado. Podés intentarlo nuevamente.
+        </p>
       )}
 
       {/* Current balance */}

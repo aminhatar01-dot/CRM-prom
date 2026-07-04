@@ -274,6 +274,10 @@ export async function requestPlanUpgrade(formData: FormData): Promise<{ checkout
     planId:       targetPlanId,
     amountCents:  amountCents > 0 ? amountCents : 0,
     billingCycle,
+    itemTitle:   `Plan ${typedPlan.name}`,
+    successUrl:  `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/settings/plan?payment_status=approved`,
+    cancelUrl:   `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/settings/plan?payment_status=rejected`,
+    pendingUrl:  `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/settings/plan?payment_status=pending`,
   } as Parameters<typeof createCheckoutSession>[1] & { billingCycle?: string });
 
   const requestId = await createUpgradeRequest(
@@ -325,6 +329,10 @@ export async function purchaseCredits(formData: FormData): Promise<{ checkoutUrl
     creditsAmount: typedPkg.credits,
     amountCents:   typedPkg.price_cents,
     currency:      typedPkg.currency,
+    itemTitle:     typedPkg.name,
+    successUrl:    `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/settings/credits/buy?payment_status=approved`,
+    cancelUrl:     `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/settings/credits/buy?payment_status=rejected`,
+    pendingUrl:    `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/settings/credits/buy?payment_status=pending`,
   });
 
   await logEvent(adminSupabase, {

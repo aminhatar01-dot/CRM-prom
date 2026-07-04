@@ -18,7 +18,14 @@ const SUB_STATUS_LABEL: Record<string, string> = {
   unpaid:    "Sin pago",
 };
 
-export default async function SettingsBillingPage() {
+export default async function SettingsBillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  const sp = await searchParams;
+  const paymentStatus = sp.payment_status ?? null;
+
   let billingData: Awaited<ReturnType<typeof getMyBillingStatus>> | null = null;
   let billingError: string | null = null;
   try {
@@ -42,6 +49,22 @@ export default async function SettingsBillingPage() {
       {billingError && (
         <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {billingError}
+        </p>
+      )}
+
+      {paymentStatus === "approved" && (
+        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          ¡Pago aprobado! Los créditos serán acreditados en segundos. Actualizá la página en un momento.
+        </p>
+      )}
+      {paymentStatus === "pending" && (
+        <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Pago pendiente de confirmación. Te notificaremos cuando Mercado Pago procese la transacción.
+        </p>
+      )}
+      {paymentStatus === "rejected" && (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          El pago fue rechazado o cancelado. Podés intentarlo nuevamente.
         </p>
       )}
 

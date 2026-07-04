@@ -68,6 +68,9 @@ export async function createCheckoutSession(
     currency?: string;
     successUrl?: string;
     cancelUrl?: string;
+    pendingUrl?: string;
+    itemTitle?: string;
+    itemDescription?: string;
   },
 ): Promise<{ sessionId: string; checkoutUrl: string | null; provider: string }> {
   const provider = getActiveProvider();
@@ -100,7 +103,7 @@ export async function createCheckoutSession(
 async function createMercadoPagoPreference(
   adminSupabase: SupabaseClient,
   sessionId: string,
-  params: { orgId: string; amountCents: number; currency?: string; successUrl?: string; cancelUrl?: string },
+  params: { orgId: string; amountCents: number; currency?: string; successUrl?: string; cancelUrl?: string; pendingUrl?: string; itemTitle?: string; itemDescription?: string },
 ): Promise<string | null> {
   const accessToken = process.env.MERCADO_PAGO_ACCESS_TOKEN;
   if (!accessToken) return null;
@@ -116,14 +119,15 @@ async function createMercadoPagoPreference(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        items: [{ title: "CRM PRO AI", quantity: 1, unit_price: amount, currency_id: (params.currency ?? "USD") }],
+        items: [{ title: params.itemTitle ?? "CRM PRO AI", quantity: 1, unit_price: amount, currency_id: (params.currency ?? "USD") }],
         external_reference: sessionId,
         back_urls: {
-          success: params.successUrl ?? `${appUrl}/settings/billing?success=1`,
-          failure: params.cancelUrl  ?? `${appUrl}/settings/billing?cancelled=1`,
-          pending: params.successUrl ?? `${appUrl}/settings/billing?pending=1`,
+          success: params.successUrl ?? `${appUrl}/settings/billing?payment_status=approved`,
+          failure: params.cancelUrl  ?? `${appUrl}/settings/billing?payment_status=rejected`,
+          pending: params.pendingUrl ?? `${appUrl}/settings/billing?payment_status=pending`,
         },
         auto_return: "approved",
+        statement_descriptor: "CRM PRO AI",
         notification_url: `${appUrl}/api/webhooks/billing/mercado-pago`,
       }),
     });
