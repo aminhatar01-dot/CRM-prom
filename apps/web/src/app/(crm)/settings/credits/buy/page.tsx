@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getPlansAndCredits, purchaseCredits } from "@/app/actions/billing";
-import { isStripeConfigured, isMercadoPagoConfigured } from "@/lib/billing/providers";
+import { isStripeConfigured, isMercadoPagoConfigured, isBillingTestMode } from "@/lib/billing/providers";
 import type { CreditPackage } from "@/lib/billing/checkout";
 
 export default async function BuyCreditPage({
@@ -15,6 +15,7 @@ export default async function BuyCreditPage({
 
   const { packages, wallet, checkoutSessions } = await getPlansAndCredits();
   const hasProvider = isStripeConfigured() || isMercadoPagoConfigured();
+  const isTestMode  = isBillingTestMode();
 
   const availableCredits = (wallet?.available_credits as number | undefined) ?? 0;
   const isLow = availableCredits < 100;
@@ -45,6 +46,12 @@ export default async function BuyCreditPage({
           Agrega creditos IA adicionales a tu cuenta.
         </p>
       </div>
+
+      {isTestMode && (
+        <div className="bg-orange-50 border border-orange-300 text-orange-800 rounded-lg px-4 py-3 text-sm font-medium">
+          ⚠️ Modo prueba de facturación activo: los pagos se procesan por ARS 1.
+        </div>
+      )}
 
       {success && (
         <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">

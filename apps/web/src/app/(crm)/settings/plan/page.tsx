@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getPlansAndCredits, requestPlanUpgrade } from "@/app/actions/billing";
-import { isStripeConfigured, isMercadoPagoConfigured } from "@/lib/billing/providers";
+import { isStripeConfigured, isMercadoPagoConfigured, isBillingTestMode } from "@/lib/billing/providers";
 import type { PublicPlan } from "@/lib/billing/checkout";
 
 const PLAN_FEATURES: Record<string, string[]> = {
@@ -30,7 +30,8 @@ export default async function SettingsPlanPage({
   const paymentStatus = sp.payment_status ?? null;
 
   const { plans, upgradeRequests, orgSubscription } = await getPlansAndCredits();
-  const hasProvider = isStripeConfigured() || isMercadoPagoConfigured();
+  const hasProvider  = isStripeConfigured() || isMercadoPagoConfigured();
+  const isTestMode   = isBillingTestMode();
 
   const currentPlan = Array.isArray(orgSubscription?.plans)
     ? orgSubscription!.plans[0]
@@ -63,6 +64,12 @@ export default async function SettingsPlanPage({
           Administra tu plan actual, creditos disponibles y solicitudes de upgrade.
         </p>
       </div>
+
+      {isTestMode && (
+        <div className="bg-orange-50 border border-orange-300 text-orange-800 rounded-lg px-4 py-3 text-sm font-medium">
+          ⚠️ Modo prueba de facturación activo: los pagos se procesan por ARS 1.
+        </div>
+      )}
 
       {success && (
         <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">

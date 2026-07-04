@@ -24,6 +24,12 @@ export function isStripeConfigured(): boolean {
   return !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
 
+// When true: MP preferences use ARS 1 and item titles are prefixed with [TEST].
+// Never true by default — must be explicitly set via BILLING_TEST_PRICES=true.
+export function isBillingTestMode(): boolean {
+  return process.env.BILLING_TEST_PRICES === "true";
+}
+
 // ─── Webhook signature verification ──────────────────────────────────────────
 
 export async function verifyMercadoPagoSignature(

@@ -81,3 +81,63 @@ Pages updated:
 ## No migration needed
 
 All required tables (`billing_checkout_sessions`, `billing_subscriptions`, `billing_webhook_events`, `event_logs`) exist from FASE 31+36.
+
+---
+
+## Modo de prueba con ARS 1
+
+### Qué hace
+
+Cuando `BILLING_TEST_PRICES=true` está activo, la preference de Mercado Pago se crea con:
+- `unit_price: 1` (ARS 1 en lugar del precio real)
+- `currency_id: "ARS"`
+- `title: "[TEST] <nombre real del plan o paquete>"`
+
+Los precios comerciales en la base de datos **no se modifican**. El `amount_cents` real sigue guardándose en `billing_checkout_sessions` y `billing_invoices`. Solo el pago enviado a MP cambia.
+
+La acreditación de créditos y la activación del plan funcionan igual que en producción.
+
+### Cómo activar
+
+En Vercel → Settings → Environment Variables, agregar:
+
+```
+BILLING_TEST_PRICES=true
+```
+
+Scope recomendado: **Preview** únicamente (no en Production).
+
+Alternativa local:
+```bash
+# .env.local
+BILLING_TEST_PRICES=true
+```
+
+### Cómo probar un pago de ARS 1
+
+1. Activar `BILLING_TEST_PRICES=true` en Vercel Preview y hacer redeploy.
+2. Ir a `/settings/credits/buy` → aparece el banner naranja "Modo prueba de facturación activo".
+3. Click en "Comprar ahora" en cualquier paquete.
+4. En el checkout de Mercado Pago: el item aparece como `[TEST] <nombre>` por ARS 1.
+5. Completar el pago con tarjeta de prueba o real.
+6. Webhook procesa → créditos acreditados normalmente.
+7. Verificar en `/settings/billing` que los créditos aumentaron.
+
+**Tarjetas de prueba MP:**
+- Mastercard aprobada: `5031 7557 3453 0604` · Vto: cualquier fecha futura · CVV: `123`
+- Visa aprobada: `4509 9535 6623 3704` · Vto: cualquier fecha futura · CVV: `123`
+- Rechazada: `4170 0688 1010 8020`
+
+### Cómo desactivar antes de vender
+
+1. En Vercel → eliminar o cambiar `BILLING_TEST_PRICES` a cualquier valor distinto de `"true"` (o simplemente eliminar la variable).
+2. Hacer redeploy.
+3. Los banners naranjas desaparecen.
+4. Las preferences de MP vuelven a usar los precios reales.
+
+### Qué NO hace el modo prueba
+
+- No modifica precios en `plans`, `credit_packages` ni ninguna tabla.
+- No afecta el provider `manual` ni Stripe.
+- No registra en logs que fue pago de prueba (los créditos otorgados son reales — asegurate de usar una org de test o desactivar luego).
+- No es un sandbox de MP — si pagas ARS 1 con tarjeta real, el cargo es real.

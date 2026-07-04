@@ -1,4 +1,5 @@
 import { adminListAllInvoices, adminListWebhookEvents } from "@/app/actions/billing";
+import { isBillingTestMode } from "@/lib/billing/providers";
 import Link from "next/link";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -14,6 +15,7 @@ export default async function AdminBillingPage() {
     adminListAllInvoices(),
     adminListWebhookEvents(),
   ]);
+  const isTestMode = isBillingTestMode();
 
   const totalBilled = invoices
     .filter((i) => i.status !== "void" && !i.credit_note)
@@ -28,6 +30,12 @@ export default async function AdminBillingPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Facturación</h1>
+
+      {isTestMode && (
+        <div className="bg-orange-900/30 border border-orange-600 rounded-lg px-4 py-3 text-sm font-medium text-orange-300">
+          ⚠️ Modo prueba de facturación activo: los pagos se procesan por ARS 1. Desactivar <code className="font-mono">BILLING_TEST_PRICES</code> antes de operar en producción.
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-4">
         <Stat label="Total facturado" value={`$${(totalBilled / 100).toFixed(2)}`} color="text-blue-400" />

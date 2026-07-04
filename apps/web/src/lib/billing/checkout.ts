@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getActiveProvider } from "./providers";
+import { getActiveProvider, isBillingTestMode } from "./providers";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -109,7 +109,12 @@ async function createMercadoPagoPreference(
   if (!accessToken) return null;
 
   try {
-    const amount = params.amountCents / 100;
+    const testMode  = isBillingTestMode();
+    const amount    = testMode ? 1 : params.amountCents / 100;
+    const currency  = testMode ? "ARS" : (params.currency ?? "ARS");
+    const itemTitle = testMode
+      ? `[TEST] ${params.itemTitle ?? "CRM PRO AI"}`
+      : (params.itemTitle ?? "CRM PRO AI");
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 
     const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
@@ -119,7 +124,7 @@ async function createMercadoPagoPreference(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        items: [{ title: params.itemTitle ?? "CRM PRO AI", quantity: 1, unit_price: amount, currency_id: (params.currency ?? "USD") }],
+        items: [{ title: itemTitle, quantity: 1, unit_price: amount, currency_id: currency }],
         external_reference: sessionId,
         back_urls: {
           success: params.successUrl ?? `${appUrl}/settings/billing?payment_status=approved`,

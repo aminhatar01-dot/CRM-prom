@@ -133,4 +133,73 @@ describe("FASE 42 — Mercado Pago Production contracts", () => {
       expect(src).toContain("if (!accessToken) return null");
     });
   });
+
+  // ─── FASE 42.1 — Test pricing mode ───────────────────────────────────────────
+
+  describe("BILLING_TEST_PRICES mode (FASE 42.1)", () => {
+    it("isBillingTestMode is exported from providers.ts", () => {
+      const src = readSrc("apps/web/src/lib/billing/providers.ts");
+      expect(src).toContain("export function isBillingTestMode");
+    });
+
+    it("isBillingTestMode is false by default (only true when env var is 'true')", () => {
+      const src = readSrc("apps/web/src/lib/billing/providers.ts");
+      expect(src).toContain('BILLING_TEST_PRICES === "true"');
+      expect(src).not.toMatch(/BILLING_TEST_PRICES\s*===\s*"false"/);
+    });
+
+    it("checkout.ts uses ARS 1 when test mode is active", () => {
+      const src = readSrc("apps/web/src/lib/billing/checkout.ts");
+      expect(src).toContain("isBillingTestMode");
+      expect(src).toContain("testMode ? 1 :");
+    });
+
+    it("checkout.ts prefixes item title with [TEST] in test mode", () => {
+      const src = readSrc("apps/web/src/lib/billing/checkout.ts");
+      expect(src).toContain("[TEST]");
+    });
+
+    it("checkout.ts uses ARS currency in test mode", () => {
+      const src = readSrc("apps/web/src/lib/billing/checkout.ts");
+      expect(src).toContain('"ARS"');
+    });
+
+    it("checkout.ts uses real price when test mode is NOT active", () => {
+      const src = readSrc("apps/web/src/lib/billing/checkout.ts");
+      // Real price comes from params.amountCents / 100
+      expect(src).toContain("params.amountCents / 100");
+    });
+
+    it("test mode does NOT hardcode prices without flag check", () => {
+      const src = readSrc("apps/web/src/lib/billing/checkout.ts");
+      // ARS 1 only appears inside a ternary gated on testMode
+      expect(src).toContain("testMode ? 1 :");
+      // No unconditional unit_price: 1
+      expect(src).not.toMatch(/unit_price:\s*1[^0-9]/);
+    });
+
+    it("/settings/plan shows test mode banner", () => {
+      const src = readSrc("apps/web/src/app/(crm)/settings/plan/page.tsx");
+      expect(src).toContain("isBillingTestMode");
+      expect(src).toContain("Modo prueba de facturación activo");
+    });
+
+    it("/settings/credits/buy shows test mode banner", () => {
+      const src = readSrc("apps/web/src/app/(crm)/settings/credits/buy/page.tsx");
+      expect(src).toContain("isBillingTestMode");
+      expect(src).toContain("Modo prueba de facturación activo");
+    });
+
+    it("/admin/billing shows test mode banner", () => {
+      const src = readSrc("apps/web/src/app/admin/billing/page.tsx");
+      expect(src).toContain("isBillingTestMode");
+      expect(src).toContain("Modo prueba de facturación activo");
+    });
+
+    it("test mode never modifies DB prices — only affects MP preference payload", () => {
+      const checkoutSrc = readSrc("apps/web/src/lib/billing/checkout.ts");
+      // The RPC call still uses params.amountCents (real DB price)
+      expect(checkoutSrc).toContain("p_amount_cents:    params.amountCents");
+    });
+  });
 });
