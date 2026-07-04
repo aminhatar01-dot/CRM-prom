@@ -75,3 +75,53 @@ export async function signInWithEmail(formData: FormData) {
 
   redirect("/login?sent=1");
 }
+
+export async function signUpWithEmail(formData: FormData) {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email")
+  });
+
+  if (!parsed.success) {
+    redirect("/login?mode=register&error=invalid-email");
+  }
+
+  const supabase = await createClient();
+  const origin = getRequestOrigin(await headers());
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback`,
+      shouldCreateUser: true
+    }
+  });
+
+  if (error) {
+    redirect(`/login?mode=register&error=${error.status === 429 ? "rate-limit" : "auth"}`);
+  }
+
+  redirect("/login?mode=register&sent=1");
+}
+
+export async function resetPassword(formData: FormData) {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email")
+  });
+
+  if (!parsed.success) {
+    redirect("/login?mode=reset&error=invalid-email");
+  }
+
+  const supabase = await createClient();
+  const origin = getRequestOrigin(await headers());
+
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/auth/callback?type=recovery`
+  });
+
+  if (error) {
+    redirect(`/login?mode=reset&error=${error.status === 429 ? "rate-limit" : "auth"}`);
+  }
+
+  redirect("/login?mode=reset&sent=1");
+}

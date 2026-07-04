@@ -12,6 +12,11 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   let authError: Error | null = null;
 
+  // Sign out any existing session before establishing the new one.
+  // Without this, if User A has an active session and User B confirms their email
+  // in the same browser, User A's session persists on failed/expired code exchange.
+  await supabase.auth.signOut({ scope: "local" });
+
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     authError = error;

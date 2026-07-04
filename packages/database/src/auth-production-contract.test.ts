@@ -29,8 +29,8 @@ describe("production auth contract", () => {
     expect(action).toContain("signInWithPassword");
     expect(action).toContain("organization_members");
     expect(action).toContain("postAuthPath");
-    expect(page).toContain("Entrar con contrasena");
-    expect(page).toContain("Enviar magic link");
+    expect(page).toContain("Entrar con contraseña");
+    expect(page).toContain("enlace");
   });
 
   it("checks callback errors before choosing onboarding or dashboard", () => {

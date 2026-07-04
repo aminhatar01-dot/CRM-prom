@@ -22,11 +22,14 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
             </div>
           </div>
           <div className="hidden lg:block" />
-          <form action={signOut}>
-            <Button variant="outline" size="sm" type="submit">
-              Salir
-            </Button>
-          </form>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-muted-foreground sm:block">{user.email}</span>
+            <form action={signOut}>
+              <Button variant="outline" size="sm" type="submit">
+                Cerrar sesión
+              </Button>
+            </form>
+          </div>
         </header>
         <Suspense>
           <ActionNotice />
