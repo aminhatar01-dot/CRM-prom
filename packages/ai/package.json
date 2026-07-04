@@ -20,6 +20,7 @@
     "./quote-extractor": "./src/quote-extractor.ts",
     "./assistant-templates": "./src/assistant-templates.ts",
     "./onboarding-templates": "./src/onboarding-templates.ts",
-    "./credit-service": "./src/credit-service.ts"
+    "./credit-service": "./src/credit-service.ts",
+    "./orchestrator-v2": "./src/orchestrator-v2/index.ts"
   }
 }

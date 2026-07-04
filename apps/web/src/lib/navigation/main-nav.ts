@@ -1,6 +1,7 @@
 import {
   Bot,
   BookOpen,
+  BrainCircuit,
   FileText,
   Braces,
   Building2,
@@ -42,7 +43,8 @@ export const mainNavigationItems = [
   { href: "/settings/channels/webchat", label: "WebChat", icon: MessageSquareText, adminOnly: true },
   { href: "/settings/channels/whatsapp", label: "WhatsApp", icon: Settings, adminOnly: true },
   { href: "/settings/setup", label: "Configuracion", icon: Settings, adminOnly: true },
-  { href: "/settings/system-status", label: "System Status", icon: Bot, adminOnly: true }
+  { href: "/settings/system-status", label: "System Status", icon: Bot, adminOnly: true },
+  { href: "/settings/orchestration", label: "Orchestrator v2", icon: BrainCircuit, adminOnly: true }
 ] as const;
 
 export function navigationForRole(role: string) {
