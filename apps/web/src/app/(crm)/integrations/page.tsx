@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plug, Plus, Table2 } from "lucide-react";
+import { LayoutGrid, Plug, Plus, Table2 } from "lucide-react";
 import { Button } from "@crm-pro-ai/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@crm-pro-ai/ui/card";
 import { requireUser } from "@/lib/auth";
@@ -32,6 +32,12 @@ export default async function IntegrationsPage() {
           <p className="text-sm text-muted-foreground">Herramientas externas disponibles para asistentes IA en modo test/manual.</p>
         </div>
         <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/integrations/hub">
+              <LayoutGrid className="size-4" />
+              Integration Hub
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link href="/integrations/google-sheets">
               <Table2 className="size-4" />

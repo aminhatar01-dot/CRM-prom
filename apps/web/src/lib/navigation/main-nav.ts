@@ -1,7 +1,9 @@
 import {
+  Activity,
   Bot,
   BookOpen,
   BrainCircuit,
+  CreditCard,
   FileText,
   Braces,
   Building2,
@@ -17,7 +19,8 @@ import {
   User,
   Users,
   UsersRound,
-  Workflow
+  Workflow,
+  Zap,
 } from "lucide-react";
 import { canManageSettings } from "../permissions/roles";
 
@@ -31,6 +34,7 @@ export const mainNavigationItems = [
   { href: "/settings/profile", label: "Mi perfil", icon: User, adminOnly: false },
   { href: "/settings/privacy", label: "Privacidad", icon: Shield, adminOnly: false },
   { href: "/settings/plan", label: "Plan y suscripcion", icon: Sparkles, adminOnly: false },
+  { href: "/settings/billing", label: "Facturación", icon: CreditCard, adminOnly: false },
   { href: "/settings/support", label: "Soporte", icon: HeadphonesIcon, adminOnly: false },
   { href: "/assistants", label: "Asistentes", icon: Sparkles, adminOnly: true },
   { href: "/smart-tags", label: "Smart Tags", icon: Tags, adminOnly: true },
@@ -42,6 +46,8 @@ export const mainNavigationItems = [
   { href: "/settings/organization", label: "Organización", icon: Building2, adminOnly: true },
   { href: "/settings/channels/webchat", label: "WebChat", icon: MessageSquareText, adminOnly: true },
   { href: "/settings/channels/whatsapp", label: "WhatsApp", icon: Settings, adminOnly: true },
+  { href: "/settings/credits", label: "Créditos IA", icon: Zap, adminOnly: true },
+  { href: "/settings/operations", label: "Operaciones", icon: Activity, adminOnly: true },
   { href: "/settings/setup", label: "Configuracion", icon: Settings, adminOnly: true },
   { href: "/settings/system-status", label: "System Status", icon: Bot, adminOnly: true },
   { href: "/settings/orchestration", label: "Orchestrator v2", icon: BrainCircuit, adminOnly: true }
