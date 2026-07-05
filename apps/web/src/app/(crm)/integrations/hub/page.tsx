@@ -138,8 +138,9 @@ export default async function IntegrationHubPage({
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {providers.map((provider) => {
                 const orgConnections = connections.filter((c) => c.provider_key === provider.key);
+                const isStub = !provider.available;
                 return (
-                  <Card key={provider.key}>
+                  <Card key={provider.key} className={isStub ? "opacity-60" : undefined}>
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -148,6 +149,11 @@ export default async function IntegrationHubPage({
                           </p>
                           <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{provider.description}</p>
                         </div>
+                        {isStub && (
+                          <span className="shrink-0 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
+                            Próximamente
+                          </span>
+                        )}
                       </div>
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         <span className="rounded border px-1.5 py-0.5 text-xs">{provider.authType}</span>
@@ -161,7 +167,7 @@ export default async function IntegrationHubPage({
                           </span>
                         )}
                       </div>
-                      {capabilities.manageIntegrations && (
+                      {capabilities.manageIntegrations && !isStub && (
                         <form action={createIntegrationConnection} className="mt-3 flex gap-2">
                           <input type="hidden" name="provider_key" value={provider.key} />
                           <input

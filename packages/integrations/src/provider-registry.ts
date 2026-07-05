@@ -20,6 +20,17 @@ import {
   RealMessengerProvider,
 } from "./meta/providers";
 
+// Keys whose executeTool() throws HubNotImplementedError — shown as "Próximamente" in UI.
+export const STUB_PROVIDER_KEYS = new Set([
+  "meta_ads",
+  "tiktok",
+  "mercadolibre",
+  "tiendanube",
+  "shopify",
+  "woocommerce",
+  "google_ads",
+]);
+
 // ─── Base stub class ──────────────────────────────────────────────────────────
 
 abstract class BaseHubProvider implements HubProvider {
@@ -382,7 +393,8 @@ export function getAllProviderMetadata(): ProviderMetadata[] {
     authType: p.authType,
     description: p.description,
     iconEmoji: p.iconEmoji,
-    toolCount: p.getToolDefinitions().length
+    toolCount: p.getToolDefinitions().length,
+    available: !STUB_PROVIDER_KEYS.has(p.key),
   }));
 }
 

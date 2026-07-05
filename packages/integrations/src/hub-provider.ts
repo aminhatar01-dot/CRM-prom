@@ -96,6 +96,8 @@ export type ProviderMetadata = {
   description: string;
   iconEmoji: string;
   toolCount: number;
+  /** false = stub only, not yet usable. UI shows "Próximamente" and disables connect. */
+  available: boolean;
 };
 
 export class HubProviderError extends Error {
