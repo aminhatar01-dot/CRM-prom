@@ -180,6 +180,7 @@ import {
   createUpgradeRequest,
   approveUpgradeRequest,
   rejectUpgradeRequest,
+  cancelUpgradeRequest,
   listAllUpgradeRequests,
   listOrgUpgradeRequests,
   listAllCheckoutSessions,
@@ -353,6 +354,27 @@ export async function adminGetCheckoutSessions() {
   await requireSuperAdmin();
   const adminSupabase = createAdminClient();
   return listAllCheckoutSessions(adminSupabase);
+}
+
+export async function cancelPlanUpgradeRequest(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const org = await getActiveOrganization(supabase, user);
+
+  const requestId = formData.get("request_id") as string;
+  if (!requestId) throw new Error("request_id requerido");
+
+  const adminSupabase = createAdminClient();
+  await cancelUpgradeRequest(adminSupabase, requestId, org.id);
+
+  await logEvent(adminSupabase, {
+    eventType: "plan_upgrade_request_cancelled",
+    organizationId: org.id,
+    severity: "info",
+    source: "billing",
+    metadata: { request_id: requestId, cancelled_by: user.id },
+  });
+
+  revalidatePath("/settings/plan");
 }
 
 export async function adminGetUpgradeRequests() {

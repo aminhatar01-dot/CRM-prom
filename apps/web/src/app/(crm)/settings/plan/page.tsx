@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getPlansAndCredits, requestPlanUpgrade, verifyMercadoPagoPayment } from "@/app/actions/billing";
+import { getPlansAndCredits, requestPlanUpgrade, verifyMercadoPagoPayment, cancelPlanUpgradeRequest } from "@/app/actions/billing";
 import { isStripeConfigured, isMercadoPagoConfigured, isBillingTestMode } from "@/lib/billing/providers";
 import type { PublicPlan } from "@/lib/billing/checkout";
 
@@ -141,8 +141,23 @@ export default async function SettingsPlanPage({
 
       {/* Pending upgrade notice */}
       {pendingRequest && (
-        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-3 text-sm">
-          Tienes una solicitud de cambio de plan pendiente de aprobacion. El equipo la procesara pronto.
+        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-3 text-sm flex items-start justify-between gap-4">
+          <span>
+            Tienes una solicitud de cambio de plan pendiente
+            {(pendingRequest as { status: string }).status === "checkout_pending"
+              ? " (pago iniciado pero no completado)"
+              : " de aprobacion"}
+            .
+          </span>
+          <form action={cancelPlanUpgradeRequest} className="shrink-0">
+            <input type="hidden" name="request_id" value={(pendingRequest as { id: string }).id} />
+            <button
+              type="submit"
+              className="whitespace-nowrap text-xs font-medium underline underline-offset-2 hover:text-yellow-900"
+            >
+              Cancelar solicitud
+            </button>
+          </form>
         </div>
       )}
 
@@ -296,6 +311,7 @@ function UpgradeStatusBadge({ status }: { status: string }) {
     approved:         "text-green-700 bg-green-50 border-green-200",
     rejected:         "text-red-700 bg-red-50 border-red-200",
     completed:        "text-gray-700 bg-gray-50 border-gray-200",
+    cancelled:        "text-gray-500 bg-gray-50 border-gray-200",
   };
   const labels: Record<string, string> = {
     pending:          "Pendiente",
@@ -303,6 +319,7 @@ function UpgradeStatusBadge({ status }: { status: string }) {
     approved:         "Aprobado",
     rejected:         "Rechazado",
     completed:        "Completado",
+    cancelled:        "Cancelado",
   };
   return (
     <span className={`text-xs font-medium px-2 py-0.5 rounded border ${styles[status] ?? "bg-gray-50 border-gray-200 text-gray-700"}`}>

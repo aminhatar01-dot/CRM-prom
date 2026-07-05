@@ -290,6 +290,20 @@ export async function rejectUpgradeRequest(
   if (error) throw new Error(error.message);
 }
 
+export async function cancelUpgradeRequest(
+  adminSupabase: SupabaseClient,
+  requestId: string,
+  orgId: string,
+): Promise<void> {
+  const { error } = await adminSupabase
+    .from("plan_upgrade_requests")
+    .update({ status: "cancelled", updated_at: new Date().toISOString() })
+    .eq("id", requestId)
+    .eq("organization_id", orgId)
+    .in("status", ["pending", "checkout_pending"]);
+  if (error) throw new Error(error.message);
+}
+
 export async function listAllUpgradeRequests(adminSupabase: SupabaseClient) {
   const { data } = await adminSupabase
     .from("plan_upgrade_requests")
