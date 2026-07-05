@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   isMercadoPagoConfigured,
+  isBillingTestMode,
   verifyMercadoPagoSignature,
   parseMercadoPagoEvent,
 } from "@/lib/billing/providers";
@@ -19,11 +20,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const rawBody   = await req.text();
   const signature = req.headers.get("x-signature");
   const requestId = req.headers.get("x-request-id");
-  const secret    = process.env.MERCADO_PAGO_WEBHOOK_SECRET!;
+  const secret    = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
 
-  const valid = await verifyMercadoPagoSignature(rawBody, signature, requestId, secret);
-  if (!valid) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  // Skip signature verification when:
+  // - MERCADO_PAGO_WEBHOOK_SECRET is not configured (dev/sandbox without secret)
+  // - BILLING_TEST_PRICES=true (MP sandbox does not always sign notifications)
+  const skipSignature = !secret || isBillingTestMode();
+  if (!skipSignature) {
+    const valid = await verifyMercadoPagoSignature(rawBody, signature, requestId, secret);
+    if (!valid) {
+      await logEvent(createAdminClient(), {
+        eventType: "mp_webhook_signature_failed",
+        severity:  "warning",
+        source:    "billing",
+        metadata:  { has_signature: Boolean(signature), has_request_id: Boolean(requestId) },
+      });
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    }
   }
 
   let body: Record<string, unknown>;

@@ -12,6 +12,8 @@ export async function getWhatsAppAccessToken({
   connectionMethod: string;
 }) {
   const env = getServerEnv();
+  // Legacy/manual connections share the global WHATSAPP_ACCESS_TOKEN (single-tenant).
+  // All production connections should use embedded_signup (multi-tenant per-org token).
   if (connectionMethod !== "embedded_signup") return env.WHATSAPP_ACCESS_TOKEN ?? null;
   if (!env.WHATSAPP_TOKEN_ENCRYPTION_KEY) return null;
 

@@ -1,9 +1,10 @@
-import { CheckCircle2, ShieldAlert } from "lucide-react";
+import { CheckCircle2, ShieldAlert, Unlink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@crm-pro-ai/ui/card";
 import { getServerEnv } from "@/lib/env";
 import { requireUser } from "@/lib/auth";
 import { getActiveOrganization } from "@/lib/organization";
 import { createEmbeddedSignupState } from "@/lib/whatsapp/credentials";
+import { disconnectWhatsApp } from "@/app/actions/whatsapp";
 import { EmbeddedSignupButton } from "./_components/embedded-signup-button";
 
 type WhatsAppSetting = {
@@ -22,7 +23,7 @@ type WhatsAppSetting = {
 export default async function WhatsAppSettingsPage({
   searchParams
 }: {
-  searchParams: Promise<{ connected?: string; error?: string }>;
+  searchParams: Promise<{ connected?: string; disconnected?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const { supabase, user } = await requireUser();
@@ -39,13 +40,14 @@ export default async function WhatsAppSettingsPage({
     .limit(1)
     .maybeSingle<WhatsAppSetting>();
 
-  const embeddedReady = Boolean(
-    env.META_APP_ID &&
-      env.META_WHATSAPP_CONFIGURATION_ID &&
-      env.WHATSAPP_APP_SECRET &&
-      env.WHATSAPP_TOKEN_ENCRYPTION_KEY &&
-      env.SUPABASE_SERVICE_ROLE_KEY,
-  );
+  const missingEmbeddedVars = [
+    !env.META_APP_ID && "META_APP_ID",
+    !env.META_WHATSAPP_CONFIGURATION_ID && "META_WHATSAPP_CONFIGURATION_ID",
+    !env.WHATSAPP_APP_SECRET && "WHATSAPP_APP_SECRET",
+    !env.WHATSAPP_TOKEN_ENCRYPTION_KEY && "WHATSAPP_TOKEN_ENCRYPTION_KEY",
+    !env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY",
+  ].filter(Boolean) as string[];
+  const embeddedReady = missingEmbeddedVars.length === 0;
   const canConnect = ["owner", "admin"].includes(organization.role);
   const state =
     embeddedReady && canConnect
@@ -68,6 +70,16 @@ export default async function WhatsAppSettingsPage({
       {params.connected ? (
         <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           WhatsApp fue conectado y suscrito al webhook correctamente.
+        </p>
+      ) : null}
+      {params.disconnected ? (
+        <p role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          WhatsApp desconectado. Podés volver a conectar cuando quieras.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {decodeURIComponent(params.error)}
         </p>
       ) : null}
 
@@ -93,17 +105,37 @@ export default async function WhatsAppSettingsPage({
             )}
 
             {embeddedReady && canConnect && state ? (
-              <EmbeddedSignupButton
-                appId={env.META_APP_ID!}
-                configurationId={env.META_WHATSAPP_CONFIGURATION_ID!}
-                graphApiVersion={env.WHATSAPP_GRAPH_API_VERSION}
-                state={state}
-              />
+              <div className="flex flex-wrap gap-3">
+                <EmbeddedSignupButton
+                  appId={env.META_APP_ID!}
+                  configurationId={env.META_WHATSAPP_CONFIGURATION_ID!}
+                  graphApiVersion={env.WHATSAPP_GRAPH_API_VERSION}
+                  state={state}
+                />
+                {setting && canConnect ? (
+                  <form action={disconnectWhatsApp}>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 transition-colors"
+                    >
+                      <Unlink className="size-4" />
+                      Desconectar
+                    </button>
+                  </form>
+                ) : null}
+              </div>
             ) : (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                {!canConnect
-                  ? "Solo owner o admin puede conectar WhatsApp."
-                  : "Embedded Signup requiere completar la configuracion global de Meta en Vercel."}
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+                {!canConnect ? (
+                  <p>Solo owner o admin puede conectar WhatsApp.</p>
+                ) : (
+                  <>
+                    <p className="font-medium">Embedded Signup requiere las siguientes variables en Vercel:</p>
+                    <ul className="list-disc list-inside space-y-0.5 font-mono text-xs">
+                      {missingEmbeddedVars.map(v => <li key={v}>{v}</li>)}
+                    </ul>
+                  </>
+                )}
               </div>
             )}
 
