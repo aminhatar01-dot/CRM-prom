@@ -24,6 +24,18 @@ const serverEnvSchema = publicEnvSchema.extend({
   AI_DEMO_MODE: z
     .enum(["true", "false"])
     .optional()
+    .transform((value) => value === "true"),
+  // When "true": WhatsApp webhook skips signature verification (sandbox/ngrok dev only).
+  // MUST be absent or "false" in any production Vercel deployment.
+  WHATSAPP_WEBHOOK_TEST_MODE: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+  // When "true": Mercado Pago webhook skips signature verification (sandbox only).
+  // MUST be absent or "false" in any production Vercel deployment.
+  MERCADO_PAGO_TEST_MODE: z
+    .enum(["true", "false"])
+    .optional()
     .transform((value) => value === "true")
 });
 
@@ -54,7 +66,9 @@ export function getServerEnv() {
     OPENAI_TEMPERATURE: process.env.OPENAI_TEMPERATURE,
     OPENAI_EMBEDDING_MODEL: process.env.OPENAI_EMBEDDING_MODEL,
     CRON_SECRET: process.env.CRON_SECRET,
-    AI_DEMO_MODE: process.env.AI_DEMO_MODE
+    AI_DEMO_MODE: process.env.AI_DEMO_MODE,
+    WHATSAPP_WEBHOOK_TEST_MODE: process.env.WHATSAPP_WEBHOOK_TEST_MODE,
+    MERCADO_PAGO_TEST_MODE: process.env.MERCADO_PAGO_TEST_MODE
   });
 }
 
@@ -101,7 +115,9 @@ export function validateServerEnv(env: NodeJS.ProcessEnv = process.env) {
     OPENAI_TEMPERATURE: env.OPENAI_TEMPERATURE,
     OPENAI_EMBEDDING_MODEL: env.OPENAI_EMBEDDING_MODEL,
     CRON_SECRET: env.CRON_SECRET,
-    AI_DEMO_MODE: env.AI_DEMO_MODE
+    AI_DEMO_MODE: env.AI_DEMO_MODE,
+    WHATSAPP_WEBHOOK_TEST_MODE: env.WHATSAPP_WEBHOOK_TEST_MODE,
+    MERCADO_PAGO_TEST_MODE: env.MERCADO_PAGO_TEST_MODE
   });
   const missingOpenAIKey = parsed.success && !parsed.data.AI_DEMO_MODE && !parsed.data.OPENAI_API_KEY;
 

@@ -35,7 +35,7 @@ export class WhatsAppCloudService {
   }
 
   verifySignature(rawBody: string, signatureHeader: string | null) {
-    if (!this.appSecret) return true;
+    if (!this.appSecret) return false; // fail closed — no secret means reject
     if (!signatureHeader?.startsWith("sha256=")) return false;
 
     const expected = crypto

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   isMercadoPagoConfigured,
-  isBillingTestMode,
+  isMercadoPagoTestMode,
   verifyMercadoPagoSignature,
   parseMercadoPagoEvent,
 } from "@/lib/billing/providers";
@@ -22,11 +22,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const requestId = req.headers.get("x-request-id");
   const secret    = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
 
-  // Skip signature verification when:
-  // - MERCADO_PAGO_WEBHOOK_SECRET is not configured (dev/sandbox without secret)
-  // - BILLING_TEST_PRICES=true (MP sandbox does not always sign notifications)
-  const skipSignature = !secret || isBillingTestMode();
-  if (!skipSignature) {
+  // Signature bypass ONLY when MERCADO_PAGO_TEST_MODE=true is explicitly set.
+  // If absent/false AND secret is missing → reject with 401 and log critical (fail closed).
+  if (!isMercadoPagoTestMode()) {
+    if (!secret) {
+      await logEvent(createAdminClient(), {
+        eventType: "mp_webhook_secret_missing",
+        severity:  "critical",
+        source:    "billing",
+        metadata:  { message: "MERCADO_PAGO_WEBHOOK_SECRET not configured — all webhooks rejected" },
+      });
+      return NextResponse.json({ error: "Webhook not configured" }, { status: 401 });
+    }
     const valid = await verifyMercadoPagoSignature(rawBody, signature, requestId, secret);
     if (!valid) {
       await logEvent(createAdminClient(), {

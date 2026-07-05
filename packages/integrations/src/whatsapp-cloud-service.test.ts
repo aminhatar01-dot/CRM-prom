@@ -20,6 +20,19 @@ describe("WhatsAppCloudService", () => {
     expect(service.verifySignature(rawBody, "sha256=bad")).toBe(false);
   });
 
+  it("rejects all requests when no app secret is configured (fail closed)", () => {
+    const rawBody = JSON.stringify({ object: "whatsapp_business_account" });
+    const service = new WhatsAppCloudService({
+      accessToken: "token",
+      phoneNumberId: "phone"
+      // appSecret intentionally absent
+    });
+
+    // Must reject even if caller passes a plausible header — no bypass when unconfigured
+    expect(service.verifySignature(rawBody, "sha256=anything")).toBe(false);
+    expect(service.verifySignature(rawBody, null)).toBe(false);
+  });
+
   it("sends text messages through the Graph messages endpoint", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

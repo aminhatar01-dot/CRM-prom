@@ -33,15 +33,20 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const env = getServerEnv();
   const rawBody = await request.text();
-  const service = new WhatsAppCloudService({
-    accessToken: env.WHATSAPP_ACCESS_TOKEN ?? "not-used-for-webhook",
-    phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID ?? "not-used-for-webhook",
-    graphApiVersion: env.WHATSAPP_GRAPH_API_VERSION,
-    appSecret: env.WHATSAPP_APP_SECRET
-  });
 
-  if (!service.verifySignature(rawBody, request.headers.get("x-hub-signature-256"))) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  // WHATSAPP_WEBHOOK_TEST_MODE=true → skip signature (sandbox/ngrok only, never in production).
+  // If absent/false AND WHATSAPP_APP_SECRET is missing → reject with 401 (fail closed).
+  if (!env.WHATSAPP_WEBHOOK_TEST_MODE) {
+    const service = new WhatsAppCloudService({
+      accessToken: env.WHATSAPP_ACCESS_TOKEN ?? "not-used-for-webhook",
+      phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID ?? "not-used-for-webhook",
+      graphApiVersion: env.WHATSAPP_GRAPH_API_VERSION,
+      appSecret: env.WHATSAPP_APP_SECRET
+    });
+
+    if (!service.verifySignature(rawBody, request.headers.get("x-hub-signature-256"))) {
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    }
   }
 
   let jsonPayload: unknown;

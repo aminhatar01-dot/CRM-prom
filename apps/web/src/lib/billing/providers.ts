@@ -34,6 +34,13 @@ export function isBillingTestMode(): boolean {
   return process.env.BILLING_TEST_PRICES === "true";
 }
 
+// When true: MP webhook skips signature verification (sandbox only).
+// Never true by default — must be explicitly set via MERCADO_PAGO_TEST_MODE=true.
+// MUST be absent or false in any production Vercel deployment.
+export function isMercadoPagoTestMode(): boolean {
+  return process.env.MERCADO_PAGO_TEST_MODE === "true";
+}
+
 // ─── Webhook signature verification ──────────────────────────────────────────
 
 export async function verifyMercadoPagoSignature(
