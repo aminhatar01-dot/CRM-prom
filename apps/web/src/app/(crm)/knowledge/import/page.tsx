@@ -21,11 +21,11 @@ export default async function KnowledgeImportPage({ searchParams }: { searchPara
             {query.error ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">No se pudo importar la fuente. Revisa tipo, acceso, tamaño y columnas.</p> : null}
             <div className="grid gap-4 md:grid-cols-3">
               <Field label="Nombre de la fuente" name="name" required />
-              <div className="space-y-2"><Label htmlFor="source_type">Tipo</Label><select id="source_type" name="source_type" className="h-10 w-full rounded-md border bg-background px-3 text-sm" defaultValue="csv"><option value="csv">CSV</option><option value="xlsx">Excel XLSX</option><option value="pdf">PDF</option><option value="docx">Word DOCX</option><option value="txt">Texto TXT</option><option value="google_sheets">Google Sheets publico</option><option value="url">URL publica</option></select></div>
+              <div className="space-y-2"><Label htmlFor="source_type">Tipo</Label><select id="source_type" name="source_type" className="h-10 w-full rounded-md border bg-background px-3 text-sm" defaultValue="csv"><option value="csv">CSV</option><option value="xlsx">Excel XLSX</option><option value="pdf">PDF</option><option value="docx">Word DOCX</option><option value="txt">Texto TXT</option><option value="image">Imagen / Ficha técnica (JPG, PNG, WebP)</option><option value="google_sheets">Google Sheets publico</option><option value="url">URL publica</option></select></div>
               <Field label="Categoria" name="category" defaultValue="general" required />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="file">Archivo</Label><Input id="file" name="file" type="file" accept=".csv,.xlsx,.pdf,.docx,.txt" /><p className="text-xs text-muted-foreground">Maximo 10 MB. No se permiten macros ni ejecutables.</p></div>
+              <div className="space-y-2"><Label htmlFor="file">Archivo</Label><Input id="file" name="file" type="file" accept=".csv,.xlsx,.pdf,.docx,.txt,.jpg,.jpeg,.png,.webp" /><p className="text-xs text-muted-foreground">Maximo 10 MB. CSV, Excel, PDF, Word, TXT o imagen (ficha técnica / foto de producto).</p></div>
               <Field label="URL publica o Google Sheets" name="source_url" placeholder="https://..." />
             </div>
             <div className="space-y-3 border-t pt-5">

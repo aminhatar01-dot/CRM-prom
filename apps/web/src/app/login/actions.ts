@@ -59,7 +59,7 @@ export async function signInWithEmail(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const origin = getRequestOrigin(await headers());
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? getRequestOrigin(await headers());
 
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
@@ -86,7 +86,7 @@ export async function signUpWithEmail(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const origin = getRequestOrigin(await headers());
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? getRequestOrigin(await headers());
 
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
@@ -113,7 +113,7 @@ export async function resetPassword(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const origin = getRequestOrigin(await headers());
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? getRequestOrigin(await headers());
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${origin}/auth/callback?type=recovery`

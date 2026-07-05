@@ -20,6 +20,10 @@ export function isMercadoPagoConfigured(): boolean {
   return !!(process.env.MERCADO_PAGO_ACCESS_TOKEN && process.env.MERCADO_PAGO_WEBHOOK_SECRET);
 }
 
+export function getMercadoPagoAccessToken(): string | undefined {
+  return process.env.MERCADO_PAGO_ACCESS_TOKEN;
+}
+
 export function isStripeConfigured(): boolean {
   return !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }

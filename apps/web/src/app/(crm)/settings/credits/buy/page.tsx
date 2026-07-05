@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getPlansAndCredits, purchaseCredits } from "@/app/actions/billing";
+import { getPlansAndCredits, purchaseCredits, verifyMercadoPagoPayment } from "@/app/actions/billing";
 import { isStripeConfigured, isMercadoPagoConfigured, isBillingTestMode } from "@/lib/billing/providers";
 import type { CreditPackage } from "@/lib/billing/checkout";
 
@@ -12,6 +12,11 @@ export default async function BuyCreditPage({
   const success      = sp.success === "1";
   const error        = sp.error ? decodeURIComponent(sp.error) : null;
   const paymentStatus = sp.payment_status ?? null;
+
+  let verifyResult: { completed: boolean; message: string } | null = null;
+  if (paymentStatus === "approved") {
+    try { verifyResult = await verifyMercadoPagoPayment(); } catch { /* non-fatal */ }
+  }
 
   const { packages, wallet, checkoutSessions } = await getPlansAndCredits();
   const hasProvider = isStripeConfigured() || isMercadoPagoConfigured();
@@ -65,8 +70,10 @@ export default async function BuyCreditPage({
       )}
 
       {paymentStatus === "approved" && (
-        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          ¡Pago aprobado! Los créditos serán acreditados en segundos. Actualizá la página en un momento.
+        <p role="status" className={`rounded-md border px-4 py-3 text-sm ${verifyResult?.completed ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+          {verifyResult?.completed
+            ? "¡Pago confirmado! Tus créditos fueron acreditados."
+            : (verifyResult?.message ?? "Verificando pago… Si no se actualiza en un minuto, recargá la página.")}
         </p>
       )}
       {paymentStatus === "pending" && (

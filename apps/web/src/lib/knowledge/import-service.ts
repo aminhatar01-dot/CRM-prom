@@ -34,16 +34,24 @@ export const allowedKnowledgeFiles = {
   xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
   pdf: ["application/pdf"],
   docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
-  txt: ["text/plain"]
+  txt: ["text/plain"],
+  image: ["image/jpeg", "image/jpg", "image/png", "image/webp"],
 } as const;
+
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 
 export function validateKnowledgeFile(file: File, sourceType: string) {
   if (!(sourceType in allowedKnowledgeFiles)) throw new Error("Este tipo de fuente requiere una URL.");
   if (file.size <= 0 || file.size > maxFileBytes) throw new Error("El archivo debe pesar entre 1 byte y 10 MB.");
   const allowed = allowedKnowledgeFiles[sourceType as keyof typeof allowedKnowledgeFiles] as readonly string[];
   if (!allowed.includes(file.type)) throw new Error("El tipo MIME del archivo no esta permitido.");
-  const expectedExtension = sourceType === "txt" ? ".txt" : `.${sourceType}`;
-  if (!file.name.toLowerCase().endsWith(expectedExtension)) throw new Error("La extension no coincide con el tipo seleccionado.");
+  if (sourceType === "image") {
+    const ext = file.name.toLowerCase().split(".").pop() ?? "";
+    if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error("La extension no coincide con el tipo seleccionado.");
+  } else {
+    const expectedExtension = sourceType === "txt" ? ".txt" : `.${sourceType}`;
+    if (!file.name.toLowerCase().endsWith(expectedExtension)) throw new Error("La extension no coincide con el tipo seleccionado.");
+  }
   // Block filenames with path traversal or null bytes
   if (/[\0/\\]/.test(file.name)) throw new Error("El nombre del archivo contiene caracteres no permitidos.");
 }
@@ -145,14 +153,19 @@ async function extractImport(source: ImportRow, admin: SupabaseClient) {
 }
 
 export async function extractKnowledgeBuffer(
-  sourceType: "csv" | "xlsx" | "pdf" | "docx" | "txt",
+  sourceType: "csv" | "xlsx" | "pdf" | "docx" | "txt" | "image",
   buffer: Buffer,
   mapping: ColumnMapping = {},
   fileName: string | null = null,
 ) {
   if (sourceType === "csv") return extractCsv(buffer.toString("utf8"), mapping, { file_name: fileName });
   if (sourceType === "xlsx") return extractXlsx(buffer, mapping, fileName);
-  if (sourceType === "txt") return { content: cleanText(buffer.toString("utf8")), metadata: { file_name: fileName } };
+  if (sourceType === "image") return extractImageViaVision(buffer, fileName);
+  if (sourceType === "txt") {
+    const ext = fileName?.split(".").pop()?.toLowerCase() ?? "";
+    if (IMAGE_EXTENSIONS.includes(ext)) return extractImageViaVision(buffer, fileName);
+    return { content: cleanText(buffer.toString("utf8")), metadata: { file_name: fileName } };
+  }
   if (sourceType === "docx") {
     const result = await mammoth.extractRawText({ buffer });
     return { content: cleanText(result.value), metadata: { file_name: fileName, warnings: result.messages.length } };
@@ -208,6 +221,40 @@ function cellText(value: unknown) {
 
 function cleanText(value: string) {
   return value.replace(/\0/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, maxImportedCharacters);
+}
+
+async function extractImageViaVision(buffer: Buffer, fileName: string | null) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("La extracción de imágenes requiere OPENAI_API_KEY.");
+
+  const ext = fileName?.split(".").pop()?.toLowerCase() ?? "jpeg";
+  const mimeMap: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+  const mime = mimeMap[ext] ?? "image/jpeg";
+  const base64 = buffer.toString("base64");
+
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [{
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "Describí el contenido de esta imagen en detalle para usarla como base de conocimiento de un CRM. Incluí: productos visibles, precios, especificaciones técnicas, características, colores, marcas, modelos, y cualquier texto visible. Responde en español.",
+          },
+          { type: "image_url", image_url: { url: `data:${mime};base64,${base64}`, detail: "high" } },
+        ],
+      }],
+      max_tokens: 1000,
+    }),
+  });
+  if (!res.ok) throw new Error("No se pudo procesar la imagen con visión IA.");
+  const data = await res.json() as { choices: Array<{ message: { content: string } }> };
+  const content = data.choices?.[0]?.message?.content ?? "";
+  if (!content) throw new Error("La imagen no generó contenido indexable.");
+  return { content: cleanText(content), metadata: { file_name: fileName, extracted_via: "vision" } };
 }
 
 export function extractHtml(html: string) {

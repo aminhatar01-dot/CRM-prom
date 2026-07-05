@@ -185,6 +185,7 @@ import {
   listAllCheckoutSessions,
   listOrgCheckoutSessions,
 } from "@/lib/billing/checkout";
+import { getMercadoPagoAccessToken } from "@/lib/billing/providers";
 import { logEvent } from "@/lib/observability/event-log";
 
 export async function getPlansAndCredits() {
@@ -390,4 +391,48 @@ export async function adminCompleteCheckoutSession(formData: FormData) {
   const result = await completeCheckoutSession(adminSupabase, sessionId, user.id);
   revalidatePath("/admin/billing");
   return result;
+}
+
+// ─── Payment verification (fallback for missed webhooks) ─────────────────────
+
+export async function verifyMercadoPagoPayment(): Promise<{ completed: boolean; message: string }> {
+  const { supabase, user } = await requireUser();
+  const org = await getActiveOrganization(supabase, user);
+  const accessToken = getMercadoPagoAccessToken();
+  if (!accessToken) return { completed: false, message: "Proveedor no configurado." };
+
+  // Find the most recent pending checkout session for this org
+  const { data: pendingSessions } = await supabase
+    .from("billing_checkout_sessions")
+    .select("id, external_id")
+    .eq("organization_id", org.id)
+    .eq("status", "pending")
+    .not("external_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(5);
+
+  if (!pendingSessions?.length) return { completed: false, message: "No hay pagos pendientes." };
+
+  const adminSupabase = createAdminClient();
+
+  for (const session of pendingSessions) {
+    const searchRes = await fetch(
+      `https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(session.id)}&sort=date_created&criteria=desc&range=date_created`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!searchRes.ok) continue;
+
+    const searchData = await searchRes.json() as { results?: Array<{ id: number; status: string }> };
+    const approved = searchData.results?.find(p => p.status === "approved");
+    if (!approved) continue;
+
+    const idempotencyKey = `mp-verify-${approved.id}`;
+    await completeCheckoutSession(adminSupabase, session.id, user.id, idempotencyKey);
+    revalidatePath("/settings/billing");
+    revalidatePath("/settings/plan");
+    revalidatePath("/settings/credits/buy");
+    return { completed: true, message: "Pago confirmado y créditos/plan actualizados." };
+  }
+
+  return { completed: false, message: "El pago aún no fue confirmado por Mercado Pago. Puede demorar unos minutos." };
 }

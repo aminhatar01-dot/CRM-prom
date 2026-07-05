@@ -1,4 +1,4 @@
-import { getMyBillingStatus } from "@/app/actions/billing";
+import { getMyBillingStatus, verifyMercadoPagoPayment } from "@/app/actions/billing";
 import { isStripeConfigured, isMercadoPagoConfigured } from "@/lib/billing/providers";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -25,6 +25,11 @@ export default async function SettingsBillingPage({
 }) {
   const sp = await searchParams;
   const paymentStatus = sp.payment_status ?? null;
+
+  let verifyResult: { completed: boolean; message: string } | null = null;
+  if (paymentStatus === "approved") {
+    try { verifyResult = await verifyMercadoPagoPayment(); } catch { /* non-fatal */ }
+  }
 
   let billingData: Awaited<ReturnType<typeof getMyBillingStatus>> | null = null;
   let billingError: string | null = null;
@@ -53,8 +58,10 @@ export default async function SettingsBillingPage({
       )}
 
       {paymentStatus === "approved" && (
-        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          ¡Pago aprobado! Los créditos serán acreditados en segundos. Actualizá la página en un momento.
+        <p role="status" className={`rounded-md border px-4 py-3 text-sm ${verifyResult?.completed ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+          {verifyResult?.completed
+            ? "¡Pago confirmado! Tu plan/créditos fueron actualizados."
+            : (verifyResult?.message ?? "Verificando pago con Mercado Pago… Si no se actualiza en un minuto, recargá la página.")}
         </p>
       )}
       {paymentStatus === "pending" && (

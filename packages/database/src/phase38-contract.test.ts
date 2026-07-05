@@ -235,20 +235,12 @@ describe("Settings support page", () => {
     expect(src).toContain("SupportPage");
   });
 
-  it("uses createSupportTicket action", () => {
-    expect(src).toContain("createSupportTicket");
+  it("uses SupportChat component (AI chat replacing ticket system — FASE 44)", () => {
+    expect(src).toContain("SupportChat");
   });
 
-  it("uses getMyTickets", () => {
-    expect(src).toContain("getMyTickets");
-  });
-
-  it("shows category labels", () => {
-    expect(src).toContain("CATEGORY_LABELS");
-  });
-
-  it("shows status colors", () => {
-    expect(src).toContain("STATUS_COLORS");
+  it("shows support heading", () => {
+    expect(src).toContain("Soporte");
   });
 
   it("does not use createAdminClient in render", () => {

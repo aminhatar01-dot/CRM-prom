@@ -31,17 +31,17 @@ describe("Route completeness audit (FASE 41)", () => {
     );
   });
 
-  it("covers all settings pages added in FASE 26–40", () => {
+  it("covers all settings pages added in FASE 26–44", () => {
     expect(NAV_HREFS).toEqual(
       expect.arrayContaining([
         "/settings/billing",       // FASE 31
         "/settings/credits",       // FASE 26
         "/settings/operations",    // FASE 38
-        "/settings/orchestration", // FASE 40
+        // /settings/orchestration removed in FASE 44 — redirects to system-status
         "/settings/system-status", // FASE 28
         "/settings/setup",         // FASE 10
         "/settings/channels/whatsapp",  // FASE 3/17
-        "/settings/channels/webchat",   // FASE 8
+        // /settings/channels/webchat removed from nav in FASE 44 (embed points to localhost)
         "/settings/team",          // FASE 1
         "/settings/organization",  // FASE 1
         "/settings/profile",       // FASE 1
@@ -56,13 +56,13 @@ describe("Route completeness audit (FASE 41)", () => {
     const adminPages = [
       "/settings/credits",
       "/settings/operations",
-      "/settings/orchestration",
+      // /settings/orchestration removed from nav in FASE 44
       "/settings/system-status",
       "/settings/team",
       "/settings/organization",
       "/settings/setup",
       "/settings/channels/whatsapp",
-      "/settings/channels/webchat",
+      // /settings/channels/webchat removed from nav in FASE 44
       "/integrations",
       "/assistants",
       "/knowledge",

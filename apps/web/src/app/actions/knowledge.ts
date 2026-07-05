@@ -144,9 +144,12 @@ export async function createKnowledgeImport(formData: FormData) {
       return column ? [[field, column]] : [];
     }),
   ) as ColumnMapping;
+  const rawSourceType = value(formData, "source_type");
+  // "image" is stored as "txt" in DB (extracted text via vision); original filename preserves the image extension
+  const dbSourceType = rawSourceType === "image" ? "txt" : rawSourceType;
   const parsed = knowledgeImportSchema.safeParse({
     name: value(formData, "name"),
-    source_type: value(formData, "source_type"),
+    source_type: dbSourceType,
     source_url: value(formData, "source_url") || null,
     category: value(formData, "category") || "general",
     column_mapping: columnMapping
@@ -157,11 +160,11 @@ export async function createKnowledgeImport(formData: FormData) {
   const organization = await getActiveOrganization(supabase, user);
   const fileValue = formData.get("file");
   const file = fileValue instanceof File && fileValue.size > 0 ? fileValue : null;
-  const fileSource = ["csv", "xlsx", "pdf", "docx", "txt"].includes(parsed.data.source_type);
+  const fileSource = ["csv", "xlsx", "pdf", "docx", "txt", "image"].includes(rawSourceType);
   if (fileSource && !file) redirect("/knowledge/import?error=file-required");
   if (file) {
     try {
-      validateKnowledgeFile(file, parsed.data.source_type);
+      validateKnowledgeFile(file, rawSourceType);
     } catch {
       redirect("/knowledge/import?error=unsafe-file");
     }

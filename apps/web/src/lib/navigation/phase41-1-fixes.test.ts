@@ -47,17 +47,15 @@ describe("Sidebar scroll regression (FASE 41.1)", () => {
 
 // ─── Support page resilience regression ──────────────────────────────────────
 
-describe("Support page error resilience (FASE 41.1)", () => {
-  it("/settings/support page wraps getMyTickets in try/catch", () => {
+describe("Support page — AI chat (FASE 44)", () => {
+  it("/settings/support uses SupportChat AI component", () => {
     const page = readSrc("app/(crm)/settings/support/page.tsx");
-    expect(page).toContain("try {");
-    expect(page).toContain("catch");
-    expect(page).toContain("ticketsError");
+    expect(page).toContain("SupportChat");
   });
 
-  it("/settings/support shows error banner when tickets unavailable", () => {
+  it("/settings/support page does not expose secrets", () => {
     const page = readSrc("app/(crm)/settings/support/page.tsx");
-    expect(page).toContain("ticketsError &&");
+    expect(page).not.toContain("createAdminClient");
   });
 
   it("/admin/support page wraps adminGetAllTickets in try/catch", () => {

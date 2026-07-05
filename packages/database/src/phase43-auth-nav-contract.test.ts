@@ -125,15 +125,18 @@ describe("FASE 43 — Auth flow & navigation contracts", () => {
       expect(src).toContain('group: "advanced"');
     });
 
-    it("Operations, System Status, Orchestrator are admin-only", () => {
+    it("Operations and System Status are admin-only", () => {
       const src = readSrc("apps/web/src/lib/navigation/main-nav.ts");
-      // Extract sections for these items
       const opsLine = src.split("\n").find(l => l.includes('href: "/settings/operations"'));
       const statusLine = src.split("\n").find(l => l.includes('href: "/settings/system-status"'));
-      const orchLine = src.split("\n").find(l => l.includes('href: "/settings/orchestration"'));
       expect(opsLine).toContain("adminOnly: true");
       expect(statusLine).toContain("adminOnly: true");
-      expect(orchLine).toContain("adminOnly: true");
+    });
+
+    it("Orchestrator is not in the navigation (removed)", () => {
+      const src = readSrc("apps/web/src/lib/navigation/main-nav.ts");
+      const orchLine = src.split("\n").find(l => l.includes('href: "/settings/orchestration"'));
+      expect(orchLine).toBeUndefined();
     });
 
     it("NAV_GROUP_LABELS exports group labels", () => {

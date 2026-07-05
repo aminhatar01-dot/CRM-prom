@@ -41,9 +41,9 @@ describe("main navigation smoke test", () => {
     expect(hrefs).toContain("/settings/operations");
   });
 
-  it("includes AI orchestrator settings (FASE 40)", () => {
+  it("orchestrator removed from nav (FASE 44)", () => {
     const hrefs = mainNavigationItems.map((item) => item.href);
-    expect(hrefs).toContain("/settings/orchestration");
+    expect(hrefs).not.toContain("/settings/orchestration");
   });
 
   it("billing page visible to all members, not only admins", () => {
@@ -51,11 +51,10 @@ describe("main navigation smoke test", () => {
     expect(agentLinks).toContain("/settings/billing");
   });
 
-  it("credits, operations, orchestration are admin-only", () => {
+  it("credits and operations are admin-only", () => {
     const agentLinks = navigationForRole("agent").map((item) => item.href);
     expect(agentLinks).not.toContain("/settings/credits");
     expect(agentLinks).not.toContain("/settings/operations");
-    expect(agentLinks).not.toContain("/settings/orchestration");
   });
 
   it("no duplicate hrefs in navigation", () => {
