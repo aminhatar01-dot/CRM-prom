@@ -1,12 +1,17 @@
 import { CheckCircle2, ShieldAlert } from "lucide-react";
+import { Button } from "@crm-pro-ai/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@crm-pro-ai/ui/card";
+import { Input } from "@crm-pro-ai/ui/input";
+import { Label } from "@crm-pro-ai/ui/label";
 import { getServerEnv } from "@/lib/env";
 import { requireUser } from "@/lib/auth";
 import { getActiveOrganization } from "@/lib/organization";
 import { createEmbeddedSignupState } from "@/lib/whatsapp/credentials";
+import { disconnectWhatsAppChannel, saveWhatsAppSettings } from "@/app/actions/crm";
 import { EmbeddedSignupButton } from "./_components/embedded-signup-button";
 
 type WhatsAppSetting = {
+  id: string;
   phone_number_id: string;
   business_account_id: string | null;
   display_phone_number: string | null;
@@ -22,7 +27,7 @@ type WhatsAppSetting = {
 export default async function WhatsAppSettingsPage({
   searchParams
 }: {
-  searchParams: Promise<{ connected?: string; error?: string }>;
+  searchParams: Promise<{ connected?: string; disconnected?: string; saved?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const { supabase, user } = await requireUser();
@@ -31,7 +36,7 @@ export default async function WhatsAppSettingsPage({
   const { data: setting } = await supabase
     .from("whatsapp_channel_settings")
     .select(
-      "phone_number_id, business_account_id, display_phone_number, verified_name, quality_rating, enabled, connection_method, token_status, token_expires_at, connected_at",
+      "id, phone_number_id, business_account_id, display_phone_number, verified_name, quality_rating, enabled, connection_method, token_status, token_expires_at, connected_at",
     )
     .eq("organization_id", organization.id)
     .eq("enabled", true)
@@ -68,6 +73,21 @@ export default async function WhatsAppSettingsPage({
       {params.connected ? (
         <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           WhatsApp fue conectado y suscrito al webhook correctamente.
+        </p>
+      ) : null}
+      {params.saved ? (
+        <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          Configuracion manual guardada con credencial tenant-safe.
+        </p>
+      ) : null}
+      {params.disconnected ? (
+        <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          Canal WhatsApp desconectado para esta organizacion.
+        </p>
+      ) : null}
+      {params.error ? (
+        <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {whatsappError(params.error)}
         </p>
       ) : null}
 
@@ -107,9 +127,18 @@ export default async function WhatsAppSettingsPage({
               </div>
             )}
 
+            {setting ? (
+              <form action={disconnectWhatsAppChannel} className="border-t pt-4">
+                <input type="hidden" name="id" value={setting.id} />
+                <Button type="submit" variant="outline">
+                  Desconectar canal
+                </Button>
+              </form>
+            ) : null}
+
             {setting?.connection_method === "manual" ? (
               <p className="text-xs text-muted-foreground">
-                Esta cuenta usa la configuracion heredada. Puedes migrarla pulsando Conectar WhatsApp.
+                Esta cuenta usa configuracion manual. Si guardaste un token en esta pantalla, la credencial esta cifrada por organizacion.
               </p>
             ) : null}
           </CardContent>
@@ -143,7 +172,56 @@ export default async function WhatsAppSettingsPage({
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <CardTitle>Conexion manual tenant-safe</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form action={saveWhatsAppSettings} className="grid gap-4 md:grid-cols-2">
+            <Field name="display_phone_number" label="Telefono visible" defaultValue={setting?.display_phone_number ?? ""} placeholder="+549..." />
+            <Field name="phone_number_id" label="Phone Number ID" defaultValue={setting?.phone_number_id ?? ""} required />
+            <Field name="business_account_id" label="WABA ID" defaultValue={setting?.business_account_id ?? ""} />
+            <Field name="webhook_verify_token_hint" label="Verify token hint" defaultValue="" placeholder="Solo una referencia interna" />
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="access_token">Access token tenant-safe</Label>
+              <Input id="access_token" name="access_token" type="password" autoComplete="off" placeholder="Pegar solo para guardar o rotar. Nunca se muestra luego." />
+              <p className="text-xs text-muted-foreground">
+                Se cifra server-side en `whatsapp_channel_credentials`. Para nuevas organizaciones, evita depender del token global de Vercel.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-sm md:col-span-2">
+              <input type="checkbox" name="enabled" defaultChecked={setting?.enabled ?? true} />
+              Canal activo
+            </label>
+            <div className="md:col-span-2">
+              <Button type="submit">Guardar conexion manual</Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </section>
+  );
+}
+
+function Field({
+  label,
+  name,
+  defaultValue,
+  placeholder,
+  required = false
+}: {
+  label: string;
+  name: string;
+  defaultValue: string;
+  placeholder?: string;
+  required?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      <Input id={name} name={name} defaultValue={defaultValue} placeholder={placeholder} required={required} />
+    </div>
   );
 }
 
@@ -176,4 +254,13 @@ function tokenLabel(status: string, expiresAt: string | null) {
   if (status !== "active") return status;
   if (!expiresAt) return "Activo sin vencimiento informado";
   return `Activo hasta ${new Date(expiresAt).toLocaleDateString("es-AR")}`;
+}
+
+function whatsappError(error: string) {
+  if (error === "forbidden") return "Solo owner o admin puede conectar o desconectar WhatsApp.";
+  if (error === "encryption-key") return "Falta WHATSAPP_TOKEN_ENCRYPTION_KEY para guardar credenciales por organizacion.";
+  if (error === "credentials") return "No pudimos guardar la credencial cifrada.";
+  if (error === "disconnect") return "No pudimos desconectar el canal.";
+  if (error === "invalid") return "Revisa los datos del canal.";
+  return "No pudimos completar la configuracion de WhatsApp.";
 }

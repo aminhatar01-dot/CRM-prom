@@ -3,7 +3,9 @@ import {
   getRequestOrigin,
   isSupportedOtpType,
   passwordSignInErrorCode,
-  postAuthPath
+  postAuthPath,
+  postCallbackPath,
+  signUpErrorCode
 } from "./auth-flow";
 
 function headers(values: Record<string, string>) {
@@ -44,6 +46,7 @@ describe("Supabase auth flow", () => {
   it("routes users according to organization membership", () => {
     expect(postAuthPath(false)).toBe("/onboarding");
     expect(postAuthPath(true)).toBe("/dashboard");
+    expect(postCallbackPath({ hasOrganization: true, type: "recovery" })).toBe("/reset-password");
   });
 
   it("maps password authentication failures to safe UI errors", () => {
@@ -54,5 +57,10 @@ describe("Supabase auth flow", () => {
       "email-not-confirmed"
     );
     expect(passwordSignInErrorCode("Too many requests", 429)).toBe("rate-limit");
+  });
+
+  it("maps signup failures to safe UI errors", () => {
+    expect(signUpErrorCode("User already registered", 400)).toBe("email-exists");
+    expect(signUpErrorCode("Password should be stronger", 400)).toBe("weak-password");
   });
 });
