@@ -48,8 +48,11 @@ describe("production auth contract", () => {
     );
 
     expect(action).toContain("signUpWithPassword");
+    expect(action).toContain("resendSignupConfirmation");
     expect(action).toContain("resetPasswordForEmail");
+    expect(action).toContain("supabase.auth.resend");
     expect(page).toContain("Crear cuenta nueva");
+    expect(page).toContain("Reenviar confirmacion");
     expect(page).toContain("Olvide mi contrasena");
     expect(resetPage).toContain("Actualizar contrasena");
   });

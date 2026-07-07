@@ -116,7 +116,33 @@ export async function signUpWithPassword(formData: FormData) {
     redirect(`/login?mode=signup&error=${signUpErrorCode(error.message, error.status)}`);
   }
 
-  redirect("/login?mode=signup&sent=signup");
+  redirect(`/login?mode=signup&sent=signup&email=${encodeURIComponent(parsed.data.email)}`);
+}
+
+export async function resendSignupConfirmation(formData: FormData) {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email")
+  });
+
+  if (!parsed.success) {
+    redirect("/login?mode=signup&error=invalid-email");
+  }
+
+  const supabase = await createClient();
+  const origin = getRequestOrigin(await headers());
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback`
+    }
+  });
+
+  if (error) {
+    redirect(`/login?mode=signup&email=${encodeURIComponent(parsed.data.email)}&error=${error.status === 429 ? "rate-limit" : "resend"}`);
+  }
+
+  redirect(`/login?mode=signup&sent=resend&email=${encodeURIComponent(parsed.data.email)}`);
 }
 
 export async function requestPasswordReset(formData: FormData) {

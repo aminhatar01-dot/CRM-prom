@@ -3,12 +3,12 @@ import { Button } from "@crm-pro-ai/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@crm-pro-ai/ui/card";
 import { Input } from "@crm-pro-ai/ui/input";
 import { Label } from "@crm-pro-ai/ui/label";
-import { requestPasswordReset, signInWithEmail, signInWithPassword, signUpWithPassword } from "./actions";
+import { requestPasswordReset, resendSignupConfirmation, signInWithEmail, signInWithPassword, signUpWithPassword } from "./actions";
 
 export default async function LoginPage({
   searchParams
 }: {
-  searchParams: Promise<{ sent?: string; error?: string; mode?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; mode?: string; email?: string }>;
 }) {
   const params = await searchParams;
   const errorMessage = loginErrorMessage(params.error);
@@ -28,7 +28,7 @@ export default async function LoginPage({
             </p>
           ) : null}
 
-          {isSignup ? <SignupForm sent={params.sent === "signup"} /> : null}
+          {isSignup ? <SignupForm sent={params.sent} email={params.email ?? ""} /> : null}
           {isRecovery ? <RecoveryForm sent={params.sent === "recovery"} /> : null}
           {!isSignup && !isRecovery ? <PasswordLoginForm /> : null}
 
@@ -105,35 +105,51 @@ function PasswordLoginForm() {
   );
 }
 
-function SignupForm({ sent }: { sent: boolean }) {
+function SignupForm({ sent, email }: { sent?: string; email: string }) {
+  const confirmationSent = sent === "signup" || sent === "resend";
   return (
-    <form action={signUpWithPassword} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="signup-name">Nombre</Label>
-        <Input id="signup-name" name="full_name" autoComplete="name" required />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="signup-email">Email</Label>
-        <Input id="signup-email" name="email" type="email" autoComplete="email" required />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="signup-password">Contrasena</Label>
-        <Input id="signup-password" name="password" type="password" autoComplete="new-password" minLength={8} required />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="signup-confirm">Confirmar contrasena</Label>
-        <Input id="signup-confirm" name="confirm_password" type="password" autoComplete="new-password" minLength={8} required />
-      </div>
-      {sent ? (
-        <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">
-          Cuenta creada. Revisa tu correo para confirmar el acceso.
-        </p>
+    <div className="space-y-4">
+      <form action={signUpWithPassword} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="signup-name">Nombre</Label>
+          <Input id="signup-name" name="full_name" autoComplete="name" required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="signup-email">Email</Label>
+          <Input id="signup-email" name="email" type="email" autoComplete="email" defaultValue={email} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="signup-password">Contrasena</Label>
+          <Input id="signup-password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="signup-confirm">Confirmar contrasena</Label>
+          <Input id="signup-confirm" name="confirm_password" type="password" autoComplete="new-password" minLength={8} required />
+        </div>
+        {confirmationSent ? (
+          <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">
+            {sent === "resend" ? "Reenviamos el correo de confirmacion." : "Cuenta creada. Revisa tu correo para confirmar el acceso."}
+          </p>
+        ) : null}
+        <Button type="submit" className="w-full">
+          <KeyRound className="size-4" />
+          Crear cuenta
+        </Button>
+      </form>
+
+      {email ? (
+        <form action={resendSignupConfirmation} className="rounded-md border p-3">
+          <input type="hidden" name="email" value={email} />
+          <p className="mb-3 text-sm text-muted-foreground">
+            Si no llego el correo, revisa spam o reenvia la confirmacion.
+          </p>
+          <Button type="submit" variant="outline" className="w-full">
+            <Mail className="size-4" />
+            Reenviar confirmacion
+          </Button>
+        </form>
       ) : null}
-      <Button type="submit" className="w-full">
-        <KeyRound className="size-4" />
-        Crear cuenta
-      </Button>
-    </form>
+    </div>
   );
 }
 
@@ -180,6 +196,7 @@ function loginErrorMessage(error?: string) {
   if (error === "email-exists") return "Ese email ya esta registrado. Inicia sesion o recupera tu contrasena.";
   if (error === "weak-password") return "Usa una contrasena mas segura.";
   if (error === "signup") return "No pudimos crear la cuenta. Intenta nuevamente.";
+  if (error === "resend") return "No pudimos reenviar la confirmacion. Revisa la configuracion SMTP de Supabase.";
   if (error === "recovery") return "No pudimos enviar el enlace de recuperacion.";
   return "No pudimos iniciar sesion. Revisa el email e intenta de nuevo.";
 }
