@@ -6,6 +6,8 @@ Base: `origin/main`
 Alcance: auditoria estatica del codigo completo, migraciones, rutas, acciones server-side, servicios de integracion, pruebas y documentacion existente.  
 Restriccion aplicada: `main` no fue modificada. No se cambiaron migraciones ni logica de negocio.
 
+Actualizacion de implementacion: esta misma rama agrega `docs/PHASE_26_SELF_SERVICE_ACCOUNTS_WHATSAPP.md` y cierra parte de los pendientes P0/P1: signup password, recovery visible, middleware SSR, selector basico de workspace, invitaciones de equipo, credenciales WhatsApp manuales cifradas por organizacion y desconexion de canal.
+
 ## 1. Dictamen ejecutivo
 
 CRM PRO AI esta listo para seguir operando como producto productivo asistido: un equipo tecnico configura Supabase/Vercel/Meta, conecta el canal WhatsApp, valida OpenAI, carga conocimiento y acompana al cliente en el arranque.
@@ -67,12 +69,16 @@ Funciona:
 - Server-side Supabase client con cookies SSR.
 - RPC `create_initial_organization` para crear organizacion y primer owner atomico.
 
+Resuelto en esta rama:
+
+- Registro visible email + password en `/login?mode=signup`.
+- Recuperacion visible en `/login?mode=recovery`.
+- Cambio de contrasena en `/reset-password`.
+- Middleware SSR conectado en `apps/web/src/middleware.ts`.
+
 Pendiente para autoservicio:
 
-- No hay formulario visible de registro con email + password. Hoy el password login sirve para usuarios ya creados o confirmados; el alta self-service depende principalmente del magic link.
-- No hay flujo visible de recuperacion/cambio de password aunque el callback acepta `recovery`.
-- No se detecto `middleware.ts`; existe helper de middleware Supabase, pero no esta conectado como middleware de Next.js en la raiz. Esto debe validarse o corregirse para refresh de sesiones en produccion.
-- No hay invitaciones, administracion de equipo, transferencia de owner ni baja de cuenta.
+- Falta administracion completa de roles, transferencia de owner y baja de cuenta.
 
 ### 4.2 Workspace inicial y onboarding
 
@@ -93,11 +99,16 @@ Funciona:
 - Plantillas de asistentes segun casos de uso.
 - Creacion inicial de documentos de conocimiento e indexacion.
 
+Resuelto en esta rama:
+
+- Selector basico de workspace con cookie httpOnly validada contra membresia.
+- Invitaciones basicas de equipo con token hasheado y RPC de aceptacion.
+
 Pendiente:
 
 - El onboarding permite "abrir configuracion de WhatsApp", pero no puede resolver por si solo las aprobaciones/activos de Meta si Embedded Signup no esta listo para el negocio.
 - Las automatizaciones pueden activarse desde onboarding, pero falta una capa comercial de limites/planes/creditos.
-- El sistema toma la primera membresia como organizacion activa; no hay selector de workspace para usuarios multiempresa.
+- Falta administracion completa de roles, remocion de miembros y transferencia de ownership.
 
 ### 4.3 CRM core
 
@@ -131,11 +142,16 @@ Listo para produccion asistida:
 - Envio de drafts aprobados usa el mismo servicio y registra mensaje outbound, eventos y auditoria.
 - Estados `sent`, `delivered`, `read`, `failed` se persisten desde webhook.
 
+Mejorado en esta rama:
+
+- La conexion manual ahora puede guardar `access_token` cifrado por organizacion en `whatsapp_channel_credentials`.
+- El envio prioriza credenciales tenant-safe antes de caer al token global heredado.
+- La UI permite desconectar el canal de la organizacion.
+
 Riesgo para autoservicio:
 
-- El flujo manual usa `WHATSAPP_ACCESS_TOKEN` global cuando `connection_method !== "embedded_signup"`.
-- Eso significa que una alta manual no guarda credenciales propias del tenant en `whatsapp_channel_credentials`.
-- Para un SaaS donde cada usuario vincula su propio numero, las altas nuevas deberian usar `connection_method="embedded_signup"` o un flujo manual tenant-safe que cifre un token por organizacion.
+- El fallback a `WHATSAPP_ACCESS_TOKEN` global sigue existiendo por compatibilidad heredada para canales manuales antiguos sin credencial cifrada.
+- Embedded Signup sigue siendo el camino recomendado para autoservicio pleno y debe validarse end-to-end con Meta.
 
 ### 4.5 WhatsApp Embedded Signup
 
@@ -215,15 +231,12 @@ Un usuario puede:
 
 Para que cualquier usuario cree su cuenta sin ayuda tecnica falta:
 
-1. Formulario de registro email + password.
-2. Confirmacion de email y reenvio de confirmacion con copy claro.
-3. Recuperacion de password visible.
-4. Politicas/terminos/privacidad aceptados por version.
-5. Seleccion/creacion de workspace si el usuario pertenece a varias organizaciones.
-6. Administracion de miembros/invitaciones.
-7. Plan inicial o trial asociado a la organizacion.
-8. Limites de uso asignados al crear la organizacion.
-9. E2E real de alta nueva en produccion/staging.
+1. Confirmacion de email y reenvio de confirmacion con copy claro.
+2. Politicas/terminos/privacidad aceptados por version.
+3. Administracion completa de miembros y roles.
+4. Plan inicial o trial asociado a la organizacion.
+5. Limites de uso asignados al crear la organizacion.
+6. E2E real de alta nueva en produccion/staging.
 
 ## 6. Estado especifico: cada usuario vincula su propio WhatsApp
 
@@ -256,8 +269,8 @@ P0:
 - Validar Embedded Signup real con un tenant nuevo.
 - Confirmar permisos Meta necesarios y configuracion de app productiva.
 - Confirmar que el token devuelto permite envio al `phone_number_id` seleccionado.
-- Guardar siempre tokens por tenant cifrados; no usar token global para altas nuevas.
-- Agregar UI de reconectar/desconectar/revocar.
+- Usar siempre tokens por tenant cifrados para altas nuevas. El soporte manual tenant-safe ya existe; falta retirar el fallback global heredado.
+- Agregar UI completa de reconectar/revocar. Desconexion basica ya existe.
 - Mostrar errores accionables: app Meta incompleta, WABA no autorizada, phone no pertenece al WABA, token expirado, webhook no suscripto.
 - E2E staging: tenant A conecta numero A, tenant B conecta numero B, ambos reciben/envian sin cruzar credenciales.
 
@@ -273,23 +286,22 @@ P1:
 
 ### P0
 
-1. No existe registro password autoservicio completo.
-2. No existe recuperacion de password visible.
+1. Falta reenvio/gestion completa de confirmacion de email.
+2. Falta aceptacion versionada de terminos y privacidad.
 3. No hay creditos/planes/ledger para limitar costo OpenAI.
-4. WhatsApp manual depende de credenciales globales del servidor.
+4. WhatsApp manual conserva fallback global heredado si no hay credencial cifrada por tenant.
 5. Embedded Signup no esta demostrado como onboarding real por tenant.
 6. Custom Connect tiene riesgo SSRF.
-7. No hay terminos, privacidad, retencion, exportacion/borrado.
+7. No hay retencion, exportacion/borrado ni politicas legales completas.
 
 ### P1
 
-1. Falta gestion completa de equipo e invitaciones.
-2. Falta selector de workspace.
-3. Falta middleware de sesion conectado o verificacion equivalente.
-4. Falta observabilidad centralizada, alertas y runbooks.
-5. Falta cola durable/reintentos/DLQ.
-6. Falta QA multi-tenant adversarial completa.
-7. Falta panel admin interno para soporte.
+1. Falta gestion completa de equipo, roles y remocion de miembros.
+2. Falta selector de workspace completo en mobile y gestion multiempresa avanzada.
+3. Falta observabilidad centralizada, alertas y runbooks.
+4. Falta cola durable/reintentos/DLQ.
+5. Falta QA multi-tenant adversarial completa.
+6. Falta panel admin interno para soporte.
 
 ### P2
 
@@ -302,7 +314,7 @@ P1:
 
 | Modulo | Produccion asistida | Autoservicio SaaS | Pendiente clave |
 |---|---:|---:|---|
-| Auth/login | Si | Parcial | Registro password, recovery, middleware |
+| Auth/login | Si | Parcial | Confirmacion/reenvio, terminos y ciclo de cuenta |
 | Onboarding negocio | Si | Parcial | Plan/trial, workspace multiempresa |
 | Leads | Si | Si, con QA | Permisos granulares |
 | Contacts | Si | Si, con QA | Permisos granulares |
@@ -419,4 +431,3 @@ Comprobaciones relevantes:
 - 45 tablas detectadas.
 - 0 tablas detectadas sin RLS habilitado.
 - 63 archivos de prueba detectados fuera de `node_modules`.
-

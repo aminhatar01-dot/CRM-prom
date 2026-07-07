@@ -12,8 +12,9 @@ export async function getWhatsAppAccessToken({
   connectionMethod: string;
 }) {
   const env = getServerEnv();
-  if (connectionMethod !== "embedded_signup") return env.WHATSAPP_ACCESS_TOKEN ?? null;
-  if (!env.WHATSAPP_TOKEN_ENCRYPTION_KEY) return null;
+  if (!env.WHATSAPP_TOKEN_ENCRYPTION_KEY) {
+    return connectionMethod === "embedded_signup" ? null : env.WHATSAPP_ACCESS_TOKEN ?? null;
+  }
 
   const admin = createAdminClient();
   const { data } = await admin
@@ -23,6 +24,6 @@ export async function getWhatsAppAccessToken({
     .eq("channel_setting_id", channelSettingId)
     .maybeSingle<{ access_token_ciphertext: string }>();
 
-  if (!data) return null;
+  if (!data) return connectionMethod === "embedded_signup" ? null : env.WHATSAPP_ACCESS_TOKEN ?? null;
   return decryptWhatsAppToken(data.access_token_ciphertext, env.WHATSAPP_TOKEN_ENCRYPTION_KEY);
 }

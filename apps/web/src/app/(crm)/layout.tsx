@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { Button } from "@crm-pro-ai/ui/button";
 import { requireUser } from "@/lib/auth";
-import { getActiveOrganization } from "@/lib/organization";
+import { getActiveOrganization, getUserOrganizations } from "@/lib/organization";
+import { switchWorkspace } from "@/app/actions/workspaces";
 import { signOut } from "../dashboard/actions";
 import { ActionNotice } from "./_components/action-notice";
 import { DesktopNavigation, MobileNavigation } from "./_components/crm-navigation";
@@ -9,6 +10,7 @@ import { DesktopNavigation, MobileNavigation } from "./_components/crm-navigatio
 export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
   const organization = await getActiveOrganization(supabase, user);
+  const organizations = await getUserOrganizations(supabase, user);
   return (
     <main className="min-h-screen bg-background">
       <DesktopNavigation organizationName={organization.name} role={organization.role} />
@@ -21,12 +23,33 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
               <p className="text-xs text-muted-foreground">{organization.name}</p>
             </div>
           </div>
-          <div className="hidden lg:block" />
-          <form action={signOut}>
-            <Button variant="outline" size="sm" type="submit">
-              Salir
-            </Button>
-          </form>
+          <div className="flex items-center gap-2">
+            {organizations.length > 1 ? (
+              <form action={switchWorkspace} className="hidden items-center gap-2 md:flex">
+                <input type="hidden" name="return_to" value="/dashboard" />
+                <select
+                  name="organization_id"
+                  defaultValue={organization.id}
+                  className="h-9 rounded-md border bg-background px-3 text-sm"
+                  aria-label="Workspace activo"
+                >
+                  {organizations.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <Button variant="outline" size="sm" type="submit">
+                  Cambiar
+                </Button>
+              </form>
+            ) : null}
+            <form action={signOut}>
+              <Button variant="outline" size="sm" type="submit">
+                Salir
+              </Button>
+            </form>
+          </div>
         </header>
         <Suspense>
           <ActionNotice />

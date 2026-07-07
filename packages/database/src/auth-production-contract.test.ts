@@ -33,6 +33,27 @@ describe("production auth contract", () => {
     expect(page).toContain("Enviar magic link");
   });
 
+  it("supports self-service signup and password recovery", () => {
+    const action = readFileSync(
+      resolve(root, "apps/web/src/app/login/actions.ts"),
+      "utf8"
+    );
+    const page = readFileSync(
+      resolve(root, "apps/web/src/app/login/page.tsx"),
+      "utf8"
+    );
+    const resetPage = readFileSync(
+      resolve(root, "apps/web/src/app/reset-password/page.tsx"),
+      "utf8"
+    );
+
+    expect(action).toContain("signUpWithPassword");
+    expect(action).toContain("resetPasswordForEmail");
+    expect(page).toContain("Crear cuenta nueva");
+    expect(page).toContain("Olvide mi contrasena");
+    expect(resetPage).toContain("Actualizar contrasena");
+  });
+
   it("checks callback errors before choosing onboarding or dashboard", () => {
     const callback = readFileSync(
       resolve(root, "apps/web/src/app/auth/callback/route.ts"),
@@ -43,6 +64,16 @@ describe("production auth contract", () => {
     expect(callback).toContain("verifyOtp");
     expect(callback).toContain("if (authError)");
     expect(callback).toContain("organization_members");
-    expect(callback).toContain("postAuthPath");
+    expect(callback).toContain("postCallbackPath");
+  });
+
+  it("connects Supabase SSR middleware", () => {
+    const middleware = readFileSync(
+      resolve(root, "apps/web/src/middleware.ts"),
+      "utf8"
+    );
+
+    expect(middleware).toContain("updateSession");
+    expect(middleware).toContain("matcher");
   });
 });

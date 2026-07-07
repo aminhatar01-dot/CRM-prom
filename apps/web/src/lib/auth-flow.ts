@@ -33,12 +33,30 @@ export function postAuthPath(hasOrganization: boolean) {
   return hasOrganization ? "/dashboard" : "/onboarding";
 }
 
+export function postCallbackPath({
+  hasOrganization,
+  type
+}: {
+  hasOrganization: boolean;
+  type: string | null;
+}) {
+  return type === "recovery" ? "/reset-password" : postAuthPath(hasOrganization);
+}
+
 export function passwordSignInErrorCode(message: string, status?: number) {
   const normalized = message.toLowerCase();
   if (status === 429) return "rate-limit";
   if (normalized.includes("invalid login credentials")) return "invalid-credentials";
   if (normalized.includes("email not confirmed")) return "email-not-confirmed";
   return "password-auth";
+}
+
+export function signUpErrorCode(message: string, status?: number) {
+  const normalized = message.toLowerCase();
+  if (status === 429) return "rate-limit";
+  if (normalized.includes("already registered") || normalized.includes("already exists")) return "email-exists";
+  if (normalized.includes("password")) return "weak-password";
+  return "signup";
 }
 
 function firstHeaderValue(value: string | null) {

@@ -1,6 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { getRequestOrigin, isSupportedOtpType, postAuthPath } from "@/lib/auth-flow";
+import { getRequestOrigin, isSupportedOtpType, postCallbackPath } from "@/lib/auth-flow";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -48,5 +48,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=membership`);
   }
 
-  return NextResponse.redirect(`${origin}${postAuthPath(Boolean(memberships?.length))}`);
+  return NextResponse.redirect(
+    `${origin}${postCallbackPath({ hasOrganization: Boolean(memberships?.length), type })}`,
+  );
 }

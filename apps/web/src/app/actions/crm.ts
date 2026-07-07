@@ -18,6 +18,8 @@ import { requireUser } from "@/lib/auth";
 import { actionErrorCode, addQueryParam } from "@/lib/action-errors";
 import { getServerEnv } from "@/lib/env";
 import { getActiveOrganization } from "@/lib/organization";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { encryptWhatsAppToken } from "@/lib/whatsapp/credentials";
 import { getWhatsAppAccessToken } from "@/lib/whatsapp/token-store";
 import { dispatchAutomationEvent } from "@/lib/automation/real-engine";
 import { z } from "zod";
@@ -74,7 +76,17 @@ const whatsappSettingsSchema = z.object({
     .max(120)
     .optional()
     .transform((value) => value || null),
+  access_token: z
+    .string()
+    .trim()
+    .max(4_000)
+    .optional()
+    .transform((value) => value || null),
   enabled: z.boolean().default(false),
+});
+
+const whatsappDisconnectSchema = z.object({
+  id: z.string().uuid()
 });
 
 const archiveSchema = z.object({
@@ -666,6 +678,7 @@ export async function saveWhatsAppSettings(formData: FormData) {
     business_account_id: value(formData, "business_account_id"),
     display_phone_number: value(formData, "display_phone_number"),
     webhook_verify_token_hint: value(formData, "webhook_verify_token_hint"),
+    access_token: value(formData, "access_token"),
     enabled: formData.get("enabled") === "on",
   });
 
@@ -673,20 +686,102 @@ export async function saveWhatsAppSettings(formData: FormData) {
 
   const { supabase, user } = await requireUser();
   const organization = await getActiveOrganization(supabase, user);
-  const { error } = await supabase.from("whatsapp_channel_settings").upsert(
-    {
-      ...parsed.data,
-      organization_id: organization.id,
-    },
+  if (!["owner", "admin"].includes(organization.role)) {
+    redirect("/settings/channels/whatsapp?error=forbidden");
+  }
+
+  const env = getServerEnv();
+  if (parsed.data.access_token && !env.WHATSAPP_TOKEN_ENCRYPTION_KEY) {
+    redirect("/settings/channels/whatsapp?error=encryption-key");
+  }
+
+  const { access_token: accessToken, ...settings } = parsed.data;
+  const whatsappPayload = {
+    ...settings,
+    organization_id: organization.id,
+    connection_method: "manual",
+    connected_by: user.id,
+    connected_at: new Date().toISOString(),
+    ...(accessToken
+      ? {
+          token_status: "active",
+          token_last_validated_at: new Date().toISOString()
+        }
+      : {})
+  };
+  const { data: setting, error } = await supabase.from("whatsapp_channel_settings").upsert(
+    whatsappPayload,
     {
       onConflict: "organization_id,phone_number_id",
     },
-  );
+  ).select("id").single<{ id: string }>();
 
-  if (error) redirect("/settings/channels/whatsapp?error=save");
+  if (error || !setting) redirect("/settings/channels/whatsapp?error=save");
+
+  if (accessToken && env.WHATSAPP_TOKEN_ENCRYPTION_KEY) {
+    const admin = createAdminClient();
+    const { error: credentialError } = await admin.from("whatsapp_channel_credentials").upsert(
+      {
+        organization_id: organization.id,
+        channel_setting_id: setting.id,
+        access_token_ciphertext: encryptWhatsAppToken(accessToken, env.WHATSAPP_TOKEN_ENCRYPTION_KEY),
+        token_type: "system_user",
+        scopes: ["whatsapp_business_messaging", "whatsapp_business_management"],
+        token_expires_at: null,
+        last_refreshed_at: new Date().toISOString(),
+        last_validated_at: new Date().toISOString()
+      },
+      { onConflict: "channel_setting_id" },
+    );
+    if (credentialError) redirect("/settings/channels/whatsapp?error=credentials");
+  }
+
+  await audit("save_whatsapp_manual_tenant_channel", "whatsapp_channel_settings", setting.id, organization.id, {
+    phone_number_id: parsed.data.phone_number_id,
+    has_tenant_credential: Boolean(accessToken)
+  });
 
   revalidatePath("/settings/channels/whatsapp");
   redirect("/settings/channels/whatsapp?saved=1");
+}
+
+export async function disconnectWhatsAppChannel(formData: FormData) {
+  const parsed = whatsappDisconnectSchema.safeParse({
+    id: value(formData, "id")
+  });
+  if (!parsed.success) redirect("/settings/channels/whatsapp?error=invalid");
+
+  const { supabase, user } = await requireUser();
+  const organization = await getActiveOrganization(supabase, user);
+  if (!["owner", "admin"].includes(organization.role)) {
+    redirect("/settings/channels/whatsapp?error=forbidden");
+  }
+
+  const { error } = await supabase
+    .from("whatsapp_channel_settings")
+    .update({
+      enabled: false,
+      token_status: "revoked",
+      token_expires_at: null
+    })
+    .eq("id", parsed.data.id)
+    .eq("organization_id", organization.id);
+
+  if (error) redirect("/settings/channels/whatsapp?error=disconnect");
+
+  const env = getServerEnv();
+  if (env.SUPABASE_SERVICE_ROLE_KEY) {
+    const admin = createAdminClient();
+    await admin
+      .from("whatsapp_channel_credentials")
+      .delete()
+      .eq("organization_id", organization.id)
+      .eq("channel_setting_id", parsed.data.id);
+  }
+
+  await audit("disconnect_whatsapp_channel", "whatsapp_channel_settings", parsed.data.id, organization.id);
+  revalidatePath("/settings/channels/whatsapp");
+  redirect("/settings/channels/whatsapp?disconnected=1");
 }
 
 export async function archiveLead(formData: FormData) {
